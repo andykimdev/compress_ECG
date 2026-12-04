@@ -1,0 +1,5 @@
+experiment,hard_label_weight,best_val_auc,best_epoch,epochs_completed,optimizer_steps,elapsed_seconds,checkpoint
+teacher_full_train72475_val4626_hard_label_weight-0.5_seed42,0.5,0.833425949931753,21,28,63420,1480.5506881820002,/content/compress_ECG/results/student/sweep_20261203_225525_522839/teacher_full_train72475_val4626_hard_label_weight-0.5_seed42/best_student.pt
+teacher_full_train72475_val4626_hard_label_weight-0.25_seed42,0.25,0.8333730488558118,21,28,63420,1459.2287315289996,/content/compress_ECG/results/student/sweep_20261203_225525_522839/teacher_full_train72475_val4626_hard_label_weight-0.25_seed42/best_student.pt
+teacher_full_train72475_val4626_hard_label_weight-0.75_seed42,0.75,0.8330013115654143,33,40,90600,2095.76909426,/content/compress_ECG/results/student/sweep_20261203_225525_522839/teacher_full_train72475_val4626_hard_label_weight-0.75_seed42/best_student.pt
+teacher_full_train72475_val4626_hard_label_weight-0.0_seed42,0.0,0.8264842802784789,13,15,33975,786.03697792,/content/compress_ECG/results/student/sweep_20261203_225525_522839/teacher_full_train72475_val4626_hard_label_weight-0.0_seed42/best_student.pt
