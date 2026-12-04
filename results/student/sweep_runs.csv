@@ -1,0 +1,7 @@
+run_id,group,seed,hard_label_weight,temperature,learning_rate,batch_size,best_val_shd_auroc,best_val_mean_auroc,best_epoch,epochs_run,total_minutes,val_shd_brier
+student_hlw0.25_s42,student_hlw0.25,42,0.25,2.0,0.001,32,0.83388,0.81196,33,40,34.28,0.16371
+student_hlw0.25_s45,student_hlw0.25,45,0.25,2.0,0.001,32,0.83336,0.80886,25,25,21.56,0.16522
+student_hlw0.25_s46,student_hlw0.25,46,0.25,2.0,0.001,32,0.83148,0.80827,23,30,26.62,0.16503
+student_hlw0.25_s47,student_hlw0.25,47,0.25,2.0,0.001,32,0.83134,0.80773,19,26,22.88,0.16683
+student_hlw0.25_s43,student_hlw0.25,43,0.25,2.0,0.001,32,0.8309,0.8083,23,24,20.86,0.16677
+student_hlw0.25_s44,student_hlw0.25,44,0.25,2.0,0.001,32,0.82923,0.80418,18,22,18.92,0.16522
