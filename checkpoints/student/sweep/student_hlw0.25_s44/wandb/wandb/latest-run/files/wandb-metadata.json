@@ -1,0 +1,69 @@
+{
+  "os":  "Linux-6.8.0-1074-gcp-x86_64-with-glibc2.35",
+  "python":  "CPython 3.10.12",
+  "startedAt":  "2026-12-04T18:58:47.660879Z",
+  "args":  [
+    "--config",
+    "runs/student_sweep_logs/configs/student_hlw0.25_s44.json",
+    "--teacher-run",
+    "runs/teacher/train",
+    "--output-dir",
+    "checkpoints/student/sweep/student_hlw0.25_s44",
+    "--runs-root",
+    "runs/student_sweep/student_hlw0.25_s44",
+    "--device",
+    "cuda",
+    "--seed",
+    "44",
+    "--wandb-project",
+    "compress-ecg",
+    "--wandb-group",
+    "student_hlw0.25",
+    "--wandb-name",
+    "student_hlw0.25_s44",
+    "--wandb-mode",
+    "online",
+    "--wandb-entity",
+    "kk3851-columbia-university"
+  ],
+  "program":  "/home/sanjaykumar/compress_ECG/scripts/run_student.py",
+  "codePath":  "scripts/run_student.py",
+  "codePathLocal":  "scripts/run_student.py",
+  "git":  {
+    "remote":  "git@github.com:andykimdev/compress_ECG.git",
+    "commit":  "631d86c53092db59f87c109f5b20f62e392a5940"
+  },
+  "email":  "svk2121@columbia.edu",
+  "root":  "checkpoints/student/sweep/student_hlw0.25_s44/wandb",
+  "host":  "hpml-gpu-vm",
+  "executable":  "/home/sanjaykumar/compress_ECG/.venv/bin/python",
+  "cpu_count":  4,
+  "cpu_count_logical":  8,
+  "gpu":  "NVIDIA L4",
+  "gpu_count":  1,
+  "disk":  {
+    "/":  {
+      "total":  "124678225920",
+      "used":  "64727969792"
+    }
+  },
+  "memory":  {
+    "total":  "33651912704"
+  },
+  "cpu":  {
+    "model":  "Intel(R) Xeon(R) CPU @ 2.20GHz"
+  },
+  "gpu_nvidia":  [
+    {
+      "name":  "NVIDIA L4",
+      "memoryTotal":  "24152899584",
+      "cudaCores":  7424,
+      "architecture":  "Ada",
+      "uuid":  "GPU-533d300e-f927-1d5a-0907-afe296da7ca6",
+      "pciBusId":  "00000000:00:03.0",
+      "numaNode":  0
+    }
+  ],
+  "cudaVersion":  "13.0",
+  "writerId":  "01a2426c-5cf4-741a-bf88-0597c38cef12"
+}

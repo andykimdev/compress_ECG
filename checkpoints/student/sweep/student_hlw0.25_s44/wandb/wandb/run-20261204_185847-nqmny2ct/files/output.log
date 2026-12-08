@@ -1,0 +1,24 @@
+Epoch 1/50 | Train loss: 1.4866 | Val loss: 0.2457 | Val AUROC: 0.8022 | Best validation AUROC: 0.8022 | Patience: 0/7
+Epoch 2/50 | Train loss: 1.4452 | Val loss: 0.2338 | Val AUROC: 0.8107 | Best validation AUROC: 0.8107 | Patience: 0/7
+Epoch 3/50 | Train loss: 1.4371 | Val loss: 0.2303 | Val AUROC: 0.8129 | Best validation AUROC: 0.8129 | Patience: 0/7
+Epoch 4/50 | Train loss: 1.4326 | Val loss: 0.2282 | Val AUROC: 0.8155 | Best validation AUROC: 0.8155 | Patience: 0/7
+Epoch 5/50 | Train loss: 1.4283 | Val loss: 0.2247 | Val AUROC: 0.8202 | Best validation AUROC: 0.8202 | Patience: 0/7
+Epoch 6/50 | Train loss: 1.4242 | Val loss: 0.2244 | Val AUROC: 0.8213 | Best validation AUROC: 0.8213 | Patience: 0/7
+Epoch 7/50 | Train loss: 1.4211 | Val loss: 0.2219 | Val AUROC: 0.8218 | Best validation AUROC: 0.8218 | Patience: 1/7
+Epoch 8/50 | Train loss: 1.4194 | Val loss: 0.2218 | Val AUROC: 0.8243 | Best validation AUROC: 0.8243 | Patience: 0/7
+Epoch 9/50 | Train loss: 1.4174 | Val loss: 0.2214 | Val AUROC: 0.8248 | Best validation AUROC: 0.8248 | Patience: 1/7
+Epoch 10/50 | Train loss: 1.4162 | Val loss: 0.2203 | Val AUROC: 0.8266 | Best validation AUROC: 0.8266 | Patience: 0/7
+Epoch 11/50 | Train loss: 1.4150 | Val loss: 0.2207 | Val AUROC: 0.8255 | Best validation AUROC: 0.8266 | Patience: 1/7
+Epoch 12/50 | Train loss: 1.4138 | Val loss: 0.2211 | Val AUROC: 0.8219 | Best validation AUROC: 0.8266 | Patience: 2/7
+Epoch 13/50 | Train loss: 1.4126 | Val loss: 0.2211 | Val AUROC: 0.8253 | Best validation AUROC: 0.8266 | Patience: 3/7
+Epoch 14/50 | Train loss: 1.4119 | Val loss: 0.2192 | Val AUROC: 0.8264 | Best validation AUROC: 0.8266 | Patience: 4/7
+Epoch 15/50 | Train loss: 1.4107 | Val loss: 0.2187 | Val AUROC: 0.8283 | Best validation AUROC: 0.8283 | Patience: 0/7
+Epoch 16/50 | Train loss: 1.4102 | Val loss: 0.2209 | Val AUROC: 0.8261 | Best validation AUROC: 0.8283 | Patience: 1/7
+Epoch 17/50 | Train loss: 1.4096 | Val loss: 0.2199 | Val AUROC: 0.8252 | Best validation AUROC: 0.8283 | Patience: 2/7
+Epoch 18/50 | Train loss: 1.4090 | Val loss: 0.2185 | Val AUROC: 0.8292 | Best validation AUROC: 0.8292 | Patience: 3/7
+Epoch 19/50 | Train loss: 1.4085 | Val loss: 0.2184 | Val AUROC: 0.8258 | Best validation AUROC: 0.8292 | Patience: 4/7
+Epoch 20/50 | Train loss: 1.4078 | Val loss: 0.2189 | Val AUROC: 0.8268 | Best validation AUROC: 0.8292 | Patience: 5/7
+Epoch 21/50 | Train loss: 1.4072 | Val loss: 0.2192 | Val AUROC: 0.8286 | Best validation AUROC: 0.8292 | Patience: 6/7
+Epoch 22/50 | Train loss: 1.4068 | Val loss: 0.2189 | Val AUROC: 0.8284 | Best validation AUROC: 0.8292 | Patience: 7/7
+Early stopping after epoch 22
+/home/sanjaykumar/compress_ECG/runs/student_sweep/student_hlw0.25_s44/student/val

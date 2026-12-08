@@ -1,0 +1,119 @@
+_wandb:
+    value:
+        cli_version: 0.31.3
+        e:
+            01a242ab-10cd-79f5-8a60-fa4283c567c6:
+                args:
+                    - --config
+                    - runs/student_sweep_logs/configs/student_hlw0.25_s47.json
+                    - --teacher-run
+                    - runs/teacher/train
+                    - --output-dir
+                    - checkpoints/student/sweep/student_hlw0.25_s47
+                    - --runs-root
+                    - runs/student_sweep/student_hlw0.25_s47
+                    - --device
+                    - cuda
+                    - --seed
+                    - "47"
+                    - --wandb-project
+                    - compress-ecg
+                    - --wandb-group
+                    - student_hlw0.25
+                    - --wandb-name
+                    - student_hlw0.25_s47
+                    - --wandb-mode
+                    - online
+                    - --wandb-entity
+                    - kk3851-columbia-university
+                codePath: scripts/run_student.py
+                codePathLocal: scripts/run_student.py
+                cpu:
+                    model: Intel(R) Xeon(R) CPU @ 2.20GHz
+                cpu_count: 4
+                cpu_count_logical: 8
+                cudaVersion: "13.0"
+                disk:
+                    /:
+                        total: "124678225920"
+                        used: "64732590080"
+                email: svk2121@columbia.edu
+                executable: /home/sanjaykumar/compress_ECG/.venv/bin/python
+                git:
+                    commit: 631d86c53092db59f87c109f5b20f62e392a5940
+                    remote: git@github.com:andykimdev/compress_ECG.git
+                gpu: NVIDIA L4
+                gpu_count: 1
+                gpu_nvidia:
+                    - architecture: Ada
+                      cudaCores: 7424
+                      memoryTotal: "24152899584"
+                      name: NVIDIA L4
+                      numaNode: 0
+                      pciBusId: "00000000:00:03.0"
+                      uuid: GPU-533d300e-f927-1d5a-0907-afe296da7ca6
+                host: hpml-gpu-vm
+                memory:
+                    total: "33651912704"
+                os: Linux-6.8.0-1074-gcp-x86_64-with-glibc2.35
+                program: /home/sanjaykumar/compress_ECG/scripts/run_student.py
+                python: CPython 3.10.12
+                root: checkpoints/student/sweep/student_hlw0.25_s47/wandb
+                startedAt: "2026-12-04T20:07:16.936640Z"
+                writerId: 01a242ab-10cd-79f5-8a60-fa4283c567c6
+        m: []
+        python_version: 3.10.12
+        t:
+            "1":
+                - 1
+                - 5
+                - 53
+            "2":
+                - 1
+                - 5
+                - 53
+            "3":
+                - 2
+                - 13
+                - 15
+                - 16
+                - 61
+            "4": 3.10.12
+            "5": 0.31.3
+            "8":
+                - 2
+                - 17
+            "12": 0.31.3
+            "13": linux-x86_64
+batch_size:
+    value: 32
+device:
+    value: cuda
+hard_label_weight:
+    value: 0.25
+learning_rate:
+    value: 0.001
+max_epochs:
+    value: 50
+min_delta:
+    value: 0.001
+num_workers:
+    value: 4
+patience:
+    value: 7
+seed:
+    value: 47
+teacher_checkpoint_sha256:
+    value: 1db5e09cc7737213c4b1661541eda81508e4330e761a34fd9d25dc26c19fc084
+teacher_model:
+    value: teacher
+teacher_records:
+    value: 72475
+teacher_run_id:
+    value: soup6_lr1e-05_hlr0.0001_do0.5_tab_ema0.999_ev4_byshd
+teacher_split:
+    value: train
+temperature:
+    value: 2
+weight_decay:
+    value: 0.0001
