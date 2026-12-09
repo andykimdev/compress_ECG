@@ -633,11 +633,8 @@ def load_frozen_teacher(
         The model in evaluation mode, in the shared call format. It reads the 7 routine
         numbers exactly when the saved Teacher did.
     """
-    print("Loading teacher model")
     saved = torch.load(checkpoint, map_location="cpu", weights_only=True)
-    print("Loaded teacher model")
     teacher = build_teacher(pretrained_path, use_tabular="tabular_head.weight" in saved["state_dict"])
-    print("Built teacher model")
     teacher.load_state_dict(saved["state_dict"], strict=True)
     for parameter in teacher.parameters():
         parameter.requires_grad_(False)

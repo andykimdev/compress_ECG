@@ -95,8 +95,7 @@ def main(argv: list[str] | None = None) -> None:
         )
         trained = load_student(checkpoint, device=args.device)
 
-    #datasets = [val] + ([EchoNextDataset(args.data_dir, "test")] if args.with_test else [])
-    datasets = [EchoNextDataset(args.data_dir, "test")]
+    datasets = [val] + ([EchoNextDataset(args.data_dir, "test")] if args.with_test else [])
     for dataset in datasets:
         print(write_run(trained, "student", dataset, runs_root=args.runs_root, device=args.device))
 
