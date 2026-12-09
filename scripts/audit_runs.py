@@ -15,7 +15,7 @@ def main() -> None:
     #print(write_scorecard(args.runs_root, args.output_dir))
 
 
-def compare_prediction_runs(prediction_runs, prediction_group_metrics):
+def compare_prediction_runs(prediction_runs, prediction_group_metrics, *, subgroup_layout="wide"):
     """
     Compare SHD ROC-AUC and Brier score across saved prediction runs.
 
@@ -23,12 +23,16 @@ def compare_prediction_runs(prediction_runs, prediction_group_metrics):
         prediction_runs: Mapping of run name to PredictionRun.
         prediction_group_metrics: Mapping of run name to the group metrics returned
             by write_scorecard.
+        subgroup_layout: "wide" gives one row per run and one column per subgroup
+            metric. "long" gives one row per run/subgroup pair.
 
     Returns:
         A tuple of:
         - one DataFrame comparing every run overall;
         - a list of DataFrames comparing every run within each AUDIT_COLUMNS subgroup.
     """
+    if subgroup_layout not in ("wide", "long"):
+        raise ValueError("subgroup_layout must be 'wide' or 'long'")
     shd_label = LABEL_COLUMNS[SHD_INDEX]
 
     overall_rows = []
@@ -43,26 +47,45 @@ def compare_prediction_runs(prediction_runs, prediction_group_metrics):
 
     group_comparisons = []
     for subgroup_column in AUDIT_COLUMNS:
-        subgroup_wide = {}
-        for run_name, group_metrics in prediction_group_metrics.items():
-            partition_metrics = group_metrics.get(subgroup_column, {})
-            row = {"run": run_name}
-            for subgroup_name, label_metrics in partition_metrics.items():
-                shd_metrics = label_metrics[shd_label]
-                subgroup_key = str(subgroup_name)
-                row[f"{subgroup_key}_shd_auroc"] = shd_metrics["auroc"]
-                row[f"{subgroup_key}_shd_brier"] = shd_metrics["brier"]
-            subgroup_wide[run_name] = row
-
-        group_comparisons.append(pd.DataFrame(subgroup_wide.values()))
+        if subgroup_layout == "wide":
+            subgroup_wide = {}
+            for run_name, group_metrics in prediction_group_metrics.items():
+                partition_metrics = group_metrics.get(subgroup_column, {})
+                row = {"run": run_name}
+                for subgroup_name, label_metrics in partition_metrics.items():
+                    shd_metrics = label_metrics[shd_label]
+                    subgroup_key = str(subgroup_name)
+                    row[f"{subgroup_key}_shd_auroc"] = shd_metrics["auroc"]
+                    row[f"{subgroup_key}_shd_brier"] = shd_metrics["brier"]
+                subgroup_wide[run_name] = row
+            group_comparisons.append(pd.DataFrame(subgroup_wide.values()))
+        else:
+            group_rows = []
+            for run_name, group_metrics in prediction_group_metrics.items():
+                partition_metrics = group_metrics.get(subgroup_column, {})
+                for subgroup_name, label_metrics in partition_metrics.items():
+                    shd_metrics = label_metrics[shd_label]
+                    group_rows.append({
+                        "subgroup_type": subgroup_column,
+                        "subgroup": subgroup_name,
+                        "run": run_name,
+                        "shd_auroc": shd_metrics["auroc"],
+                        "shd_brier": shd_metrics["brier"],
+                    })
+            group_comparisons.append(pd.DataFrame(
+                group_rows,
+                columns=["subgroup_type", "subgroup", "run", "shd_auroc", "shd_brier"],
+            ))
 
     return overall, group_comparisons
 
 
 if __name__ == "__main__":
     runs_dirs = [
-        "runs/teacher/test",
         "runs/mini/test",
+        "runs/teacher/test",
+        "runs/student/test",
+        "runs/student_fp16/test",
     ]
     output_dir = Path("audit_results")
 
@@ -78,5 +101,10 @@ if __name__ == "__main__":
         prediction_group_metrics[run_name] = group_metrics
 
     overall_comparison, subgroup_comparisons = compare_prediction_runs(prediction_runs, prediction_group_metrics)
+    _, subgroup_comparisons_by_row = compare_prediction_runs(
+        prediction_runs,
+        prediction_group_metrics,
+        subgroup_layout="long",
+    )
 
 

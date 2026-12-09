@@ -16,7 +16,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--data-dir", help="Defaults to ECHONEXT_DIR, then data/echonext/1.1.1")
     parser.add_argument("--student", help="Student checkpoint. Leave out in Phase 1 to use EchoNext-Mini")
     parser.add_argument("--output-dir", default="checkpoints/quantized")
-    parser.add_argument("--runs-root", default="runs/dummy", help="Use runs in Phase 2")
+    parser.add_argument("--runs-root", default="runs", help="Use runs in Phase 2")
     parser.add_argument("--device", default="cpu", help="cpu, cuda or mps")
     parser.add_argument("--with-test", action="store_true", help="Also score Test, in Phase 2 only")
     args = parser.parse_args(argv)
