@@ -161,6 +161,7 @@ def main(argv: list[str] | None = None) -> None:
     frozen = load_frozen_teacher(checkpoint, pretrained_path=args.pretrained, device=args.device)
     checkpoint_sha256 = sha256_file(checkpoint)
     scored = [datasets[name] for name in args.score_splits]
+    scored = []
     scored += [EchoNextDataset(args.data_dir, "test")] if args.with_test else []
     for dataset in scored:
         print(write_run(

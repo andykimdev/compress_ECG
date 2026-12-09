@@ -306,6 +306,7 @@ def write_run(
         The folder that was written. A fit or dev part of train is saved under its own name,
         and its metadata.csv and manifest carry that name as the split.
     """
+    print(f"Running with model {model_name} on {dataset.group} split")
     destination = fresh_run_dir(run_dir(model_name, dataset.group, runs_root), dataset.root)
     outputs = predict(model, dataset, batch_size=batch_size, num_workers=num_workers, device=device)
     manifest = run_manifest(

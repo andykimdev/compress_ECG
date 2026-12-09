@@ -66,7 +66,7 @@ def recalibrate(validation_run: PredictionRun, test_run: PredictionRun) -> Predi
     raise NotImplementedError("Role E: fit on Validation only, then apply to Test")
 
 
-def write_scorecard(runs_root: str | Path, output_dir: str | Path) -> Path:
+def write_scorecard(runs_root: str | Path, output_dir: str | Path) -> PredictionRun:
     """
     Compare every model found under a runs folder.
 
@@ -94,6 +94,8 @@ def write_scorecard(runs_root: str | Path, output_dir: str | Path) -> Path:
     (Path(output_dir) / "group_metrics.json").write_text(json.dumps(group_metrics, indent=2, allow_nan=False) + "\n")
     plot_roc_auc(prediction_run, output_path=Path(output_dir) / "roc_auc.png")
     plot_shd_calibration(prediction_run, output_path=Path(output_dir) / "shd_calibration.png")
+
+    return prediction_run, group_metrics
 
 def measure_model_size(model) -> int:
     """Return the size of a PyTorch model in bytes."""
