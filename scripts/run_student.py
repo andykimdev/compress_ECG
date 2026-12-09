@@ -65,33 +65,40 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--wandb-name", help="Run name on the dashboard. Defaults to the output folder name")
     parser.add_argument("--wandb-mode", default="online", choices=["online", "offline"],
                         help="offline saves the run locally, to upload later with wandb sync")
+    parser.add_argument("--checkpoint", help="Load this saved Student and skip training")
     args = parser.parse_args(argv)
 
-    settings = read_settings(args.config)
-    train = EchoNextDataset(args.data_dir, "train")
+    settings = {} if args.checkpoint else read_settings(args.config)
     val = EchoNextDataset(args.data_dir, "val")
-    teacher_run = load_run(args.teacher_run)
     tracker = None
-    if args.wandb_project:
-        from compress_ecg.tracking import WandbRun
 
-        tracker = WandbRun(
-            project=args.wandb_project, entity=args.wandb_entity, group=args.wandb_group,
-            name=args.wandb_name or Path(args.output_dir).name, mode=args.wandb_mode,
-            settings={**effective_settings(settings), "seed": args.seed, "device": args.device, "teacher_manifest": teacher_run.manifest},
-            directory=Path(args.output_dir) / "wandb", tags=["student"],
+    if args.checkpoint:
+        trained = load_student(args.checkpoint, device=args.device)
+        checkpoint = args.checkpoint
+    else:
+        train = EchoNextDataset(args.data_dir, "train")
+        teacher_run = load_run(args.teacher_run)
+        if args.wandb_project:
+            from compress_ecg.tracking import WandbRun
+
+            tracker = WandbRun(
+                project=args.wandb_project, entity=args.wandb_entity, group=args.wandb_group,
+                name=args.wandb_name or Path(args.output_dir).name, mode=args.wandb_mode,
+                settings={**effective_settings(settings), "seed": args.seed, "device": args.device, "teacher_manifest": teacher_run.manifest},
+                directory=Path(args.output_dir) / "wandb", tags=["student"],
+            )
+        torch.manual_seed(args.seed)
+        student = build_student(device=args.device)
+        checkpoint = train_student(
+            student, teacher_run, train, val, args.output_dir, device=args.device, seed=args.seed,
+            on_epoch=tracker.log_epoch if tracker else None, **settings,
         )
-    # Seed before building, so the starting weights repeat as well as the training order.
-    torch.manual_seed(args.seed)
-    student = build_student(device=args.device)
-    checkpoint = train_student(
-        student, teacher_run, train, val, args.output_dir, device=args.device, seed=args.seed,
-        on_epoch=tracker.log_epoch if tracker else None, **settings,
-    )
-    trained = load_student(checkpoint, device=args.device)
+        trained = load_student(checkpoint, device=args.device)
+
     datasets = [val] + ([EchoNextDataset(args.data_dir, "test")] if args.with_test else [])
     for dataset in datasets:
         print(write_run(trained, "student", dataset, runs_root=args.runs_root, device=args.device))
+
     if tracker:
         history = json.loads((Path(args.output_dir) / "history.json").read_text())
         best = max(history, key=lambda record: record["val_shd_auc"])

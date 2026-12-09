@@ -52,6 +52,90 @@ def score_groups(run: PredictionRun) -> pd.DataFrame:
     raise NotImplementedError("Role E: compute per-group metrics and the worst group")
 
 
+def aggregate_age_group_metrics(run: PredictionRun, *, age_width: int = 10) -> dict:
+    """
+    Compute prediction metrics for age bands of a fixed width.
+
+    Args:
+        run: A saved run containing predictions and age metadata.
+        age_width: Width of each age band in years. The default is 10 years.
+
+    Returns:
+        A dictionary keyed by labels such as "20-29", with the basic metrics for
+        every label in that age band.
+
+    Raises:
+        ValueError: If age_width is not positive or age_at_ecg is unavailable.
+    """
+    if age_width <= 0:
+        raise ValueError("age_width must be a positive integer")
+    if "age_at_ecg" not in run.metadata:
+        raise ValueError("Prediction run metadata does not contain age_at_ecg")
+
+    outputs = run.arrays
+    age_values = pd.to_numeric(run.metadata["age_at_ecg"], errors="coerce")
+    valid = age_values.notna()
+    age_bands = {}
+
+    for lower in sorted((age_values[valid] // age_width * age_width).unique()):
+        lower = int(lower)
+        upper = lower + age_width - 1
+        band_name = f"{lower}-{upper}"
+
+        band_metadata = run.metadata.loc[valid & (age_values // age_width * age_width == lower)]
+        band_mask = np.isin(outputs["row_id"], band_metadata["row_id"])
+        band_outputs = {
+            name: value[band_mask]
+            for name, value in outputs.items()
+            if name != "label_columns"
+        }
+        band_outputs["label_columns"] = outputs["label_columns"]
+        age_bands[band_name] = basic_metrics(band_outputs)
+
+    return age_bands
+
+
+def summarize_subgroup_gap(partition_metrics: dict) -> dict:
+    """
+    Summarize the best and worst SHD-AUROC subgroups.
+
+    Args:
+        partition_metrics: Subgroup name to basic_metrics(label -> metric) mapping.
+
+    Returns:
+        Best/worst subgroup names and scores, plus absolute and relative percentage gaps.
+        None-valued fields are used when no subgroup has a comparable AUROC.
+    """
+    scored = []
+    for subgroup_name, label_metrics in partition_metrics.items():
+        auroc = label_metrics[LABEL_COLUMNS[SHD_INDEX]]["auroc"]
+        if auroc is not None:
+            scored.append((str(subgroup_name), float(auroc)))
+
+    if not scored:
+        return {
+            "best_subgroup": None,
+            "worst_subgroup": None,
+            "best_auroc": None,
+            "worst_auroc": None,
+            "absolute_gap": None,
+            "percentage_gap": None,
+        }
+
+    worst_name, worst_auroc = min(scored, key=lambda item: item[1])
+    best_name, best_auroc = max(scored, key=lambda item: item[1])
+    absolute_gap = best_auroc - worst_auroc
+    percentage_gap = (absolute_gap / worst_auroc * 100.0) if worst_auroc != 0 else None
+    return {
+        "best_subgroup": best_name,
+        "worst_subgroup": worst_name,
+        "best_auroc": best_auroc,
+        "worst_auroc": worst_auroc,
+        "absolute_gap": absolute_gap,
+        "percentage_gap": percentage_gap,
+    }
+
+
 def recalibrate(validation_run: PredictionRun, test_run: PredictionRun) -> PredictionRun:
     """
     Fit a calibration correction on Validation and apply it to Test.
@@ -66,7 +150,7 @@ def recalibrate(validation_run: PredictionRun, test_run: PredictionRun) -> Predi
     raise NotImplementedError("Role E: fit on Validation only, then apply to Test")
 
 
-def write_scorecard(runs_root: str | Path, output_dir: str | Path) -> Path:
+def write_scorecard(runs_root: str | Path, output_dir: str | Path) -> PredictionRun:
     """
     Compare every model found under a runs folder.
 
@@ -80,7 +164,13 @@ def write_scorecard(runs_root: str | Path, output_dir: str | Path) -> Path:
     prediction_run = load_run(runs_root)
     outputs = prediction_run.arrays
     group_metrics = {}
+    subgroup_summary = {}
     for col in AUDIT_COLUMNS:
+        if col == "age_at_ecg":
+            partition_metrics = aggregate_age_group_metrics(prediction_run)
+            group_metrics[col] = partition_metrics
+            subgroup_summary[col] = summarize_subgroup_gap(partition_metrics)
+            continue
         group_partition = {name: group for name, group in prediction_run.metadata.groupby(col)}
         partition_metrics = {}
         for group_name, partition in group_partition.items():
@@ -91,9 +181,13 @@ def write_scorecard(runs_root: str | Path, output_dir: str | Path) -> Path:
             metrics = basic_metrics(group_outputs)
             partition_metrics[group_name] = metrics
         group_metrics[col] = partition_metrics
+        subgroup_summary[col] = summarize_subgroup_gap(partition_metrics)
+    group_metrics["subgroup_summary"] = subgroup_summary
     (Path(output_dir) / "group_metrics.json").write_text(json.dumps(group_metrics, indent=2, allow_nan=False) + "\n")
     plot_roc_auc(prediction_run, output_path=Path(output_dir) / "roc_auc.png")
     plot_shd_calibration(prediction_run, output_path=Path(output_dir) / "shd_calibration.png")
+
+    return prediction_run, group_metrics
 
 def measure_model_size(model) -> int:
     """Return the size of a PyTorch model in bytes."""
