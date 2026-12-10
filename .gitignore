@@ -35,3 +35,4 @@ dist/
 # Local secrets and OS files
 .env
 .DS_Store
+kaggle.json
