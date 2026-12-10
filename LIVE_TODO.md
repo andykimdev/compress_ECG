@@ -178,7 +178,7 @@ T19 Test once. The report follows in the week of Dec 20.
 
 ### Everyone
 
-- [ ] **T20 Write the final report**, due Week of Dec 20. Each person writes the section for their tickets, and Andy merges the sections.
+- [ ] **T20 Write the final report**, due the week of Dec 20. Each person writes the section for their tickets, and Andy merges the sections.
   - **Done when:** The report draft is complete.
   - **Waits for:** T19 for the final numbers. Writing can start any time.
   - **Start from:** `docs/`
