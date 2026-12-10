@@ -66,7 +66,7 @@ Each step produces the input for the next step.
 | 1. Data | Use the 100,000 EchoNext-Mini ECGs and their official splits | No model yet |
 | 2. Teacher | Add an output layer to ECG-FM that also reads the 7 extra numbers, fine-tune 6 runs with dropout and mixed precision, then average their weights | Teacher |
 | 3. Student | Train the Mini design at width 5 to copy the Teacher | Student |
-| 4. Quantize | Convert to FP16, INT8 post-training, and INT8 quant-aware | FP16 and INT8 Students |
+| 4. Quantize | Convert to FP16 and INT8 post-training | FP16 and INT8 Students |
 | 5. Profile and audit | Measure speed, memory, cost, AUROC, and calibration per subgroup | Comparison of all models |
 
 The terms in this table mean the following.
@@ -80,7 +80,6 @@ The terms in this table mean the following.
 - **Distillation:** Training a small model to copy the outputs of a large one.
 - **Quantization:** Storing a model's numbers with fewer bits, which makes it smaller.
 - **Post-training INT8:** Converting to 8 bits after training is finished.
-- **Quant-aware INT8:** Simulating 8 bits during training, so the model adapts to them.
 
 ### Baselines
 
@@ -135,6 +134,12 @@ CPU in under a minute.
 
 The proposal feedback asked us to narrow the plan, so we expand only once a step works. Pruning,
 more Student sizes, and more devices come later, and only if time allows.
+
+To finish all computation by Dec 13, we also cut two more items on Dec 10.
+
+- **Quant-aware INT8:** We report INT8 post-training only.
+- **Calibration intervals:** Calibration error and the Brier score are reported as single values.
+  AUROC keeps its 95% interval.
 
 ## The Student design
 
@@ -278,8 +283,8 @@ your role's stand-in in that test with the real call.
   [Student results](results/student/README.md) give the spread and the training speed.
 - **Done:** On the final Student, FP16 keeps 83.17 and INT8 post-training scores 83.05, with the
   INT8 file at about half the FP32 size.
-- **Next:** The tasks in [LIVE_TODO.md](LIVE_TODO.md), due Dec 13: quant-aware INT8, the subgroup
-  and calibration audit, unified speed numbers, and the demo.
+- **Next:** The tasks in [LIVE_TODO.md](LIVE_TODO.md), with all computation due Dec 13: the
+  subgroup and calibration audit, unified speed numbers, and the demo.
 - **Next:** Score every model on Test once, at the end.
 - **Not decided yet:** The one deployment device for steps 4 and 5.
 

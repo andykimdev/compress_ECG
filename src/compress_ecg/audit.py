@@ -3,7 +3,7 @@ Score every model on accuracy, calibration, and fairness.
 
 Purpose:
 - Turn saved prediction runs into one comparison across models.
-- Report overall and per patient group results with confidence intervals.
+- Report overall and per patient group results, with a confidence interval for AUROC.
 
 Special Notes:
 - Owner: Role E. Every function here is still to be written.
@@ -33,10 +33,10 @@ def score_run(run: PredictionRun) -> pd.DataFrame:
         run: A saved run.
 
     Returns:
-        One row per label with AUROC, calibration error, and Brier score, each with a
-        bootstrap confidence interval that resamples patients.
+        One row per label with AUROC and its 95% bootstrap interval, which resamples
+        patients, plus calibration error and Brier score as single values.
     """
-    raise NotImplementedError("Role E: compute overall metrics with bootstrap intervals")
+    raise NotImplementedError("Role E: compute overall metrics with an AUROC interval")
 
 
 def score_groups(run: PredictionRun) -> pd.DataFrame:
