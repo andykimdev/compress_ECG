@@ -1,0 +1,528 @@
+{
+  "model": "teacher_distilled_student_hlw025",
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46,
+    47
+  ],
+  "validation_records": 4626,
+  "fp16_backend": "PyTorch CUDA Tesla T4",
+  "fp32_int8_backend": "CPU",
+  "comparison_rows": [
+    {
+      "seed": 42,
+      "fp32_shd_auroc": 0.8338813757711165,
+      "fp16_shd_auroc": 0.8338851884612745,
+      "int8_shd_auroc": 0.8322012185357743,
+      "fp16_auroc_change": 3.812690157922738e-06,
+      "int8_auroc_change": -0.0016801572353422056,
+      "fp32_shd_brier": 0.16371375461447,
+      "fp16_shd_brier": 0.1637096887623202,
+      "int8_shd_brier": 0.16535999189131667,
+      "fp16_per_label": {
+        "lvef_lte_45_flag": {
+          "n_observed": 4626,
+          "n_positive": 866,
+          "auroc": 0.8946722519777898,
+          "brier": 0.08811677116212022
+        },
+        "lvwt_gte_13_flag": {
+          "n_observed": 4626,
+          "n_positive": 877,
+          "auroc": 0.7513771061108503,
+          "brier": 0.1355748340098209
+        },
+        "aortic_stenosis_moderate_or_greater_flag": {
+          "n_observed": 4626,
+          "n_positive": 252,
+          "auroc": 0.8614603972971598,
+          "brier": 0.04436028668069252
+        },
+        "aortic_regurgitation_moderate_or_greater_flag": {
+          "n_observed": 4626,
+          "n_positive": 62,
+          "auroc": 0.7576952164202312,
+          "brier": 0.01305464973782671
+        },
+        "mitral_regurgitation_moderate_or_greater_flag": {
+          "n_observed": 4626,
+          "n_positive": 282,
+          "auroc": 0.8324190535898541,
+          "brier": 0.05085770564517415
+        },
+        "tricuspid_regurgitation_moderate_or_greater_flag": {
+          "n_observed": 4626,
+          "n_positive": 305,
+          "auroc": 0.8570705020468092,
+          "brier": 0.051509327091271956
+        },
+        "pulmonary_regurgitation_moderate_or_greater_flag": {
+          "n_observed": 4626,
+          "n_positive": 21,
+          "auroc": 0.7323613049997415,
+          "brier": 0.0045250671238616785
+        },
+        "rv_systolic_dysfunction_moderate_or_greater_flag": {
+          "n_observed": 4626,
+          "n_positive": 368,
+          "auroc": 0.8854126248289664,
+          "brier": 0.0528516843142992
+        },
+        "pericardial_effusion_moderate_large_flag": {
+          "n_observed": 4626,
+          "n_positive": 52,
+          "auroc": 0.7465440113013353,
+          "brier": 0.01111925183862071
+        },
+        "pasp_gte_45_flag": {
+          "n_observed": 4626,
+          "n_positive": 581,
+          "auroc": 0.7845952058277256,
+          "brier": 0.09431111741792908
+        },
+        "tr_max_gte_32_flag": {
+          "n_observed": 4626,
+          "n_positive": 267,
+          "auroc": 0.8061658130365261,
+          "brier": 0.04961217262757812
+        },
+        "shd_moderate_or_greater_flag": {
+          "n_observed": 4626,
+          "n_positive": 1990,
+          "auroc": 0.8338851884612745,
+          "brier": 0.1637096887623202
+        }
+      }
+    },
+    {
+      "seed": 43,
+      "fp32_shd_auroc": 0.8308989942123364,
+      "fp16_shd_auroc": 0.8309039507095416,
+      "int8_shd_auroc": 0.8301515163068759,
+      "fp16_auroc_change": 4.956497205221844e-06,
+      "int8_auroc_change": -0.0007474779054604808,
+      "fp32_shd_brier": 0.1667673427871473,
+      "fp16_shd_brier": 0.16676527074572764,
+      "int8_shd_brier": 0.17071422392861066,
+      "fp16_per_label": {
+        "lvef_lte_45_flag": {
+          "n_observed": 4626,
+          "n_positive": 866,
+          "auroc": 0.892305660655496,
+          "brier": 0.08839303218400502
+        },
+        "lvwt_gte_13_flag": {
+          "n_observed": 4626,
+          "n_positive": 877,
+          "auroc": 0.7480145978874487,
+          "brier": 0.13679651881966562
+        },
+        "aortic_stenosis_moderate_or_greater_flag": {
+          "n_observed": 4626,
+          "n_positive": 252,
+          "auroc": 0.8559611811497958,
+          "brier": 0.04451771503381235
+        },
+        "aortic_regurgitation_moderate_or_greater_flag": {
+          "n_observed": 4626,
+          "n_positive": 62,
+          "auroc": 0.7531894065760085,
+          "brier": 0.013067579831989588
+        },
+        "mitral_regurgitation_moderate_or_greater_flag": {
+          "n_observed": 4626,
+          "n_positive": 282,
+          "auroc": 0.8264227662186695,
+          "brier": 0.05040177552564647
+        },
+        "tricuspid_regurgitation_moderate_or_greater_flag": {
+          "n_observed": 4626,
+          "n_positive": 305,
+          "auroc": 0.8580686771808287,
+          "brier": 0.050873392657878436
+        },
+        "pulmonary_regurgitation_moderate_or_greater_flag": {
+          "n_observed": 4626,
+          "n_positive": 21,
+          "auroc": 0.7410423452768728,
+          "brier": 0.0045060271266231565
+        },
+        "rv_systolic_dysfunction_moderate_or_greater_flag": {
+          "n_observed": 4626,
+          "n_positive": 368,
+          "auroc": 0.8865926287091306,
+          "brier": 0.05233830768766606
+        },
+        "pericardial_effusion_moderate_large_flag": {
+          "n_observed": 4626,
+          "n_positive": 52,
+          "auroc": 0.7168716995728364,
+          "brier": 0.011115117787653131
+        },
+        "pasp_gte_45_flag": {
+          "n_observed": 4626,
+          "n_positive": 581,
+          "auroc": 0.7862202119443693,
+          "brier": 0.09422462815457744
+        },
+        "tr_max_gte_32_flag": {
+          "n_observed": 4626,
+          "n_positive": 267,
+          "auroc": 0.8040401150317094,
+          "brier": 0.04972466164358479
+        },
+        "shd_moderate_or_greater_flag": {
+          "n_observed": 4626,
+          "n_positive": 1990,
+          "auroc": 0.8309039507095416,
+          "brier": 0.16676527074572764
+        }
+      }
+    },
+    {
+      "seed": 44,
+      "fp32_shd_auroc": 0.8292339924203719,
+      "fp16_shd_auroc": 0.8292351362274193,
+      "int8_shd_auroc": 0.8268136013908693,
+      "fp16_auroc_change": 1.143807047410128e-06,
+      "int8_auroc_change": -0.0024203910295025333,
+      "fp32_shd_brier": 0.1652234053081194,
+      "fp16_shd_brier": 0.16522547588118944,
+      "int8_shd_brier": 0.1700659315183012,
+      "fp16_per_label": {
+        "lvef_lte_45_flag": {
+          "n_observed": 4626,
+          "n_positive": 866,
+          "auroc": 0.8850351334086777,
+          "brier": 0.09253471405291704
+        },
+        "lvwt_gte_13_flag": {
+          "n_observed": 4626,
+          "n_positive": 877,
+          "auroc": 0.7517665676259393,
+          "brier": 0.13742447376852868
+        },
+        "aortic_stenosis_moderate_or_greater_flag": {
+          "n_observed": 4626,
+          "n_positive": 252,
+          "auroc": 0.8587405012302132,
+          "brier": 0.0443252888621247
+        },
+        "aortic_regurgitation_moderate_or_greater_flag": {
+          "n_observed": 4626,
+          "n_positive": 62,
+          "auroc": 0.7582730202708433,
+          "brier": 0.013052198282725042
+        },
+        "mitral_regurgitation_moderate_or_greater_flag": {
+          "n_observed": 4626,
+          "n_positive": 282,
+          "auroc": 0.8317129357522564,
+          "brier": 0.050242554538980494
+        },
+        "tricuspid_regurgitation_moderate_or_greater_flag": {
+          "n_observed": 4626,
+          "n_positive": 305,
+          "auroc": 0.8444167068187767,
+          "brier": 0.051956178964843044
+        },
+        "pulmonary_regurgitation_moderate_or_greater_flag": {
+          "n_observed": 4626,
+          "n_positive": 21,
+          "auroc": 0.7239232718060079,
+          "brier": 0.004517131813394181
+        },
+        "rv_systolic_dysfunction_moderate_or_greater_flag": {
+          "n_observed": 4626,
+          "n_positive": 368,
+          "auroc": 0.8785486271366431,
+          "brier": 0.05374072910480361
+        },
+        "pericardial_effusion_moderate_large_flag": {
+          "n_observed": 4626,
+          "n_positive": 52,
+          "auroc": 0.7122868386532576,
+          "brier": 0.011195932630602852
+        },
+        "pasp_gte_45_flag": {
+          "n_observed": 4626,
+          "n_positive": 581,
+          "auroc": 0.7798306061966389,
+          "brier": 0.09470701526142108
+        },
+        "tr_max_gte_32_flag": {
+          "n_observed": 4626,
+          "n_positive": 267,
+          "auroc": 0.796529716381708,
+          "brier": 0.05018254623412385
+        },
+        "shd_moderate_or_greater_flag": {
+          "n_observed": 4626,
+          "n_positive": 1990,
+          "auroc": 0.8292351362274193,
+          "brier": 0.16522547588118944
+        }
+      }
+    },
+    {
+      "seed": 45,
+      "fp32_shd_auroc": 0.8333627545923853,
+      "fp16_shd_auroc": 0.8333798163808419,
+      "int8_shd_auroc": 0.8327440502970085,
+      "fp16_auroc_change": 1.706178845661821e-05,
+      "int8_auroc_change": -0.000618704295376804,
+      "fp32_shd_brier": 0.16522096061785627,
+      "fp16_shd_brier": 0.1651930811143174,
+      "int8_shd_brier": 0.1671573071619309,
+      "fp16_per_label": {
+        "lvef_lte_45_flag": {
+          "n_observed": 4626,
+          "n_positive": 866,
+          "auroc": 0.8965970652547786,
+          "brier": 0.08867237682555262
+        },
+        "lvwt_gte_13_flag": {
+          "n_observed": 4626,
+          "n_positive": 877,
+          "auroc": 0.7510720456659974,
+          "brier": 0.13563910724763648
+        },
+        "aortic_stenosis_moderate_or_greater_flag": {
+          "n_observed": 4626,
+          "n_positive": 252,
+          "auroc": 0.8589251239285534,
+          "brier": 0.04479089471551917
+        },
+        "aortic_regurgitation_moderate_or_greater_flag": {
+          "n_observed": 4626,
+          "n_positive": 62,
+          "auroc": 0.7624837437448757,
+          "brier": 0.013055948216032353
+        },
+        "mitral_regurgitation_moderate_or_greater_flag": {
+          "n_observed": 4626,
+          "n_positive": 282,
+          "auroc": 0.834332918642164,
+          "brier": 0.05075608047875357
+        },
+        "tricuspid_regurgitation_moderate_or_greater_flag": {
+          "n_observed": 4626,
+          "n_positive": 305,
+          "auroc": 0.8510400977308683,
+          "brier": 0.052468863140429645
+        },
+        "pulmonary_regurgitation_moderate_or_greater_flag": {
+          "n_observed": 4626,
+          "n_positive": 21,
+          "auroc": 0.7230132878341347,
+          "brier": 0.004521615409643415
+        },
+        "rv_systolic_dysfunction_moderate_or_greater_flag": {
+          "n_observed": 4626,
+          "n_positive": 368,
+          "auroc": 0.8829320001225316,
+          "brier": 0.054959980996154546
+        },
+        "pericardial_effusion_moderate_large_flag": {
+          "n_observed": 4626,
+          "n_positive": 52,
+          "auroc": 0.719291312098483,
+          "brier": 0.011198283601696233
+        },
+        "pasp_gte_45_flag": {
+          "n_observed": 4626,
+          "n_positive": 581,
+          "auroc": 0.7889030251324918,
+          "brier": 0.09359484516155855
+        },
+        "tr_max_gte_32_flag": {
+          "n_observed": 4626,
+          "n_positive": 267,
+          "auroc": 0.803867412809006,
+          "brier": 0.04974279187298692
+        },
+        "shd_moderate_or_greater_flag": {
+          "n_observed": 4626,
+          "n_positive": 1990,
+          "auroc": 0.8333798163808419,
+          "brier": 0.1651930811143174
+        }
+      }
+    },
+    {
+      "seed": 46,
+      "fp32_shd_auroc": 0.8314768074057695,
+      "fp16_shd_auroc": 0.8314651787007876,
+      "int8_shd_auroc": 0.8310288163122135,
+      "fp16_auroc_change": -1.1628704981836435e-05,
+      "int8_auroc_change": -0.0004479910935559772,
+      "fp32_shd_brier": 0.1650336026102995,
+      "fp16_shd_brier": 0.16504763600780067,
+      "int8_shd_brier": 0.16518350349092123,
+      "fp16_per_label": {
+        "lvef_lte_45_flag": {
+          "n_observed": 4626,
+          "n_positive": 866,
+          "auroc": 0.8919251510982262,
+          "brier": 0.08942357445109757
+        },
+        "lvwt_gte_13_flag": {
+          "n_observed": 4626,
+          "n_positive": 877,
+          "auroc": 0.7526566567504279,
+          "brier": 0.13475828983592195
+        },
+        "aortic_stenosis_moderate_or_greater_flag": {
+          "n_observed": 4626,
+          "n_positive": 252,
+          "auroc": 0.8595157351158722,
+          "brier": 0.04443442903351019
+        },
+        "aortic_regurgitation_moderate_or_greater_flag": {
+          "n_observed": 4626,
+          "n_positive": 62,
+          "auroc": 0.7565873172938282,
+          "brier": 0.013069325693849719
+        },
+        "mitral_regurgitation_moderate_or_greater_flag": {
+          "n_observed": 4626,
+          "n_positive": 282,
+          "auroc": 0.8327137455428861,
+          "brier": 0.05068990813010707
+        },
+        "tricuspid_regurgitation_moderate_or_greater_flag": {
+          "n_observed": 4626,
+          "n_positive": 305,
+          "auroc": 0.8491742576285848,
+          "brier": 0.053075247998022934
+        },
+        "pulmonary_regurgitation_moderate_or_greater_flag": {
+          "n_observed": 4626,
+          "n_positive": 21,
+          "auroc": 0.7187218861485962,
+          "brier": 0.00453353693017813
+        },
+        "rv_systolic_dysfunction_moderate_or_greater_flag": {
+          "n_observed": 4626,
+          "n_positive": 368,
+          "auroc": 0.8816451002716115,
+          "brier": 0.054345934407947716
+        },
+        "pericardial_effusion_moderate_large_flag": {
+          "n_observed": 4626,
+          "n_positive": 52,
+          "auroc": 0.7400903097776731,
+          "brier": 0.011168652074198891
+        },
+        "pasp_gte_45_flag": {
+          "n_observed": 4626,
+          "n_positive": 581,
+          "auroc": 0.786686140642386,
+          "brier": 0.0949360447750658
+        },
+        "tr_max_gte_32_flag": {
+          "n_observed": 4626,
+          "n_positive": 267,
+          "auroc": 0.7979121933783735,
+          "brier": 0.05079799181935234
+        },
+        "shd_moderate_or_greater_flag": {
+          "n_observed": 4626,
+          "n_positive": 1990,
+          "auroc": 0.8314651787007876,
+          "brier": 0.16504763600780067
+        }
+      }
+    },
+    {
+      "seed": 47,
+      "fp32_shd_auroc": 0.8313452695953211,
+      "fp16_shd_auroc": 0.8313536575136684,
+      "int8_shd_auroc": 0.8302272935237645,
+      "fp16_auroc_change": 8.387918347341206e-06,
+      "int8_auroc_change": -0.0011179760715566145,
+      "fp32_shd_brier": 0.16683194735940735,
+      "fp16_shd_brier": 0.16680281858611268,
+      "int8_shd_brier": 0.1675656501586585,
+      "fp16_per_label": {
+        "lvef_lte_45_flag": {
+          "n_observed": 4626,
+          "n_positive": 866,
+          "auroc": 0.8872165372708958,
+          "brier": 0.09189715674076143
+        },
+        "lvwt_gte_13_flag": {
+          "n_observed": 4626,
+          "n_positive": 877,
+          "auroc": 0.747841537674965,
+          "brier": 0.1363309656507993
+        },
+        "aortic_stenosis_moderate_or_greater_flag": {
+          "n_observed": 4626,
+          "n_positive": 252,
+          "auroc": 0.8598609387361102,
+          "brier": 0.044327873146840224
+        },
+        "aortic_regurgitation_moderate_or_greater_flag": {
+          "n_observed": 4626,
+          "n_positive": 62,
+          "auroc": 0.7700605722201803,
+          "brier": 0.013046297165978283
+        },
+        "mitral_regurgitation_moderate_or_greater_flag": {
+          "n_observed": 4626,
+          "n_positive": 282,
+          "auroc": 0.8321321166882175,
+          "brier": 0.05064009942742016
+        },
+        "tricuspid_regurgitation_moderate_or_greater_flag": {
+          "n_observed": 4626,
+          "n_positive": 305,
+          "auroc": 0.8562919937324769,
+          "brier": 0.051681015279737265
+        },
+        "pulmonary_regurgitation_moderate_or_greater_flag": {
+          "n_observed": 4626,
+          "n_positive": 21,
+          "auroc": 0.718354790341761,
+          "brier": 0.004526922046223202
+        },
+        "rv_systolic_dysfunction_moderate_or_greater_flag": {
+          "n_observed": 4626,
+          "n_positive": 368,
+          "auroc": 0.884412908183062,
+          "brier": 0.05300847187365629
+        },
+        "pericardial_effusion_moderate_large_flag": {
+          "n_observed": 4626,
+          "n_positive": 52,
+          "auroc": 0.7237437354949379,
+          "brier": 0.011173325384910043
+        },
+        "pasp_gte_45_flag": {
+          "n_observed": 4626,
+          "n_positive": 581,
+          "auroc": 0.7824474660074167,
+          "brier": 0.09529214181815147
+        },
+        "tr_max_gte_32_flag": {
+          "n_observed": 4626,
+          "n_positive": 267,
+          "auroc": 0.7991945718230739,
+          "brier": 0.05017930756858228
+        },
+        "shd_moderate_or_greater_flag": {
+          "n_observed": 4626,
+          "n_positive": 1990,
+          "auroc": 0.8313536575136684,
+          "brier": 0.16680281858611268
+        }
+      }
+    }
+  ],
+  "mean_fp16_auroc_change": 3.955666038779615e-06,
+  "mean_int8_auroc_change": -0.0011721162717991025
+}
