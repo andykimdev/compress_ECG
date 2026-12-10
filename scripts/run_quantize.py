@@ -27,7 +27,11 @@ def main(argv: list[str] | None = None) -> None:
     # Each conversion gets its own copy, since some, such as half(), change a model in place.
     conversions = {
         "student_fp16": lambda: to_fp16(copy.deepcopy(source)),
-        "student_int8_post": lambda: to_int8_post_training(copy.deepcopy(source), train),
+        "student_int8_post": lambda: to_int8_post_training(
+            copy.deepcopy(source),
+            train,
+            output_dir=args.output_dir,
+        ),
         "student_int8_qat": lambda: train_int8_quant_aware(
             copy.deepcopy(source), train, val, args.output_dir, device=args.device,
         ),
