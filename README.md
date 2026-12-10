@@ -138,8 +138,8 @@ more Student sizes, and more devices come later, and only if time allows.
 To finish all computation by Dec 13, we also cut two more items on Dec 10.
 
 - **Quant-aware INT8:** We report INT8 post-training only.
-- **Calibration intervals:** Calibration error and the Brier score are reported as single values.
-  AUROC keeps its 95% interval.
+- **Audit intervals:** The audit reports AUROC, calibration error, and the Brier score as single
+  values, with no 95% interval. Each patient group's size is reported beside its scores.
 
 ## The Student design
 

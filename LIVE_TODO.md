@@ -100,12 +100,12 @@ report follows in the week of Dec 20.
 
 ### Jason
 
-- [ ] **T03 Write overall scoring**, due Fri Dec 11. Fill in score_run for every output: AUROC with a 95% interval from redrawing patients, plus calibration error and Brier score as single values.
+- [ ] **T03 Write overall scoring**, due Fri Dec 11. Fill in score_run for every output: AUROC, calibration error, and Brier score, each as a single value with no interval.
   - **Done when:** Tests pass and it runs on an existing Validation run.
   - **Waits for:** Nothing, start now
   - **Runs on:** Your machine
   - **Start from:** `src/compress_ecg/audit.py`
-- [ ] **T04 Write per-group scoring**, due Fri Dec 11. Fill in score_groups: the same scores for each race and ethnicity, sex, age, and care setting group, naming the worst group.
+- [ ] **T04 Write per-group scoring**, due Fri Dec 11. Fill in score_groups: the same single-value scores for each race and ethnicity, sex, age, and care setting group, with each group's size, naming the worst group.
   - **Done when:** Tests pass and it runs on an existing Validation run.
   - **Waits for:** T03 (same person, same day)
   - **Runs on:** Your machine
