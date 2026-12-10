@@ -1,0 +1,65 @@
+{
+  "model": "teacher_distilled_student_hlw025_s42",
+  "hardware": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "cpu": "x86_64",
+  "available_cpus": 4,
+  "onnxruntime_version": "1.32.0",
+  "warmup": 10,
+  "repeats": 50,
+  "results": [
+    {
+      "threads": 1,
+      "batch_size": 1,
+      "fp32_ms_per_batch": 1.0684759998866866,
+      "int8_ms_per_batch": 1.1614640000061627,
+      "fp32_ms_per_ecg": 1.0684759998866866,
+      "int8_ms_per_ecg": 1.1614640000061627,
+      "int8_speedup": 0.9199389734688439
+    },
+    {
+      "threads": 1,
+      "batch_size": 64,
+      "fp32_ms_per_batch": 60.65679750008712,
+      "int8_ms_per_batch": 55.14892500002588,
+      "fp32_ms_per_ecg": 0.9477624609388613,
+      "int8_ms_per_ecg": 0.8617019531254044,
+      "int8_speedup": 1.0998727083086144
+    },
+    {
+      "threads": 2,
+      "batch_size": 1,
+      "fp32_ms_per_batch": 1.0226905000081388,
+      "int8_ms_per_batch": 1.6958295000222279,
+      "fp32_ms_per_ecg": 1.0226905000081388,
+      "int8_ms_per_ecg": 1.6958295000222279,
+      "int8_speedup": 0.603062100284689
+    },
+    {
+      "threads": 2,
+      "batch_size": 64,
+      "fp32_ms_per_batch": 32.39152950004609,
+      "int8_ms_per_batch": 39.5709720000923,
+      "fp32_ms_per_ecg": 0.5061176484382202,
+      "int8_ms_per_ecg": 0.6182964375014421,
+      "int8_speedup": 0.8185679517796667
+    },
+    {
+      "threads": 4,
+      "batch_size": 1,
+      "fp32_ms_per_batch": 1.112626500002989,
+      "int8_ms_per_batch": 1.4449220001324647,
+      "fp32_ms_per_ecg": 1.112626500002989,
+      "int8_ms_per_ecg": 1.4449220001324647,
+      "int8_speedup": 0.7700253023353425
+    },
+    {
+      "threads": 4,
+      "batch_size": 64,
+      "fp32_ms_per_batch": 29.110108999930162,
+      "int8_ms_per_batch": 43.88570800006164,
+      "fp32_ms_per_ecg": 0.4548454531239088,
+      "int8_ms_per_ecg": 0.6857141875009631,
+      "int8_speedup": 0.6633163808110211
+    }
+  ]
+}

@@ -27,11 +27,17 @@ def main(argv: list[str] | None = None) -> None:
     # Each conversion gets its own copy, since some, such as half(), change a model in place.
     conversions = {
         "student_fp16": lambda: to_fp16(copy.deepcopy(source)),
-        "student_int8_post": lambda: to_int8_post_training(copy.deepcopy(source), train),
+        "student_int8_post": lambda: to_int8_post_training(
+            copy.deepcopy(source),
+            train,
+            output_dir=args.output_dir,
+        ),
         "student_int8_qat": lambda: train_int8_quant_aware(
             copy.deepcopy(source), train, val, args.output_dir, device=args.device,
         ),
     }
+    # The INT8 post-training model runs in ONNX Runtime, which only takes CPU inputs here.
+    cpu_only = {"student_int8_post"}
     datasets = [val] + ([EchoNextDataset(args.data_dir, "test")] if args.with_test else [])
     for name, convert in conversions.items():
         # A version still being written is skipped, so the finished ones can be scored meanwhile.
@@ -41,7 +47,8 @@ def main(argv: list[str] | None = None) -> None:
             print(f"Skipped {name}: {error}")
             continue
         for dataset in datasets:
-            print(write_run(model, name, dataset, runs_root=args.runs_root, device=args.device))
+            device = "cpu" if name in cpu_only else args.device
+            print(write_run(model, name, dataset, runs_root=args.runs_root, device=device))
 
 
 if __name__ == "__main__":
