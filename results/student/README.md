@@ -12,11 +12,14 @@ picked on Validation, so these scores run slightly high. Test is scored once, at
 
 ## Real runs
 
-Both groups use seeds 42 to 47 with the same settings, except the share of the loss that comes
-from the true labels. Every run is also on the W&B project `kk3851-columbia-university/compress-ecg`.
+All three groups use seeds 42 to 47 with the same settings, except the share of the loss that
+comes from the true labels. **The label weight 0.25 group is the final Student** that every later
+step uses. Its 0.13 point lead over label weight 0.5 is within the seed spread, and the two groups
+were trained on different machines, so it is not evidence that 0.25 is better. Every run is also on the W&B project `kk3851-columbia-university/compress-ecg`.
 
 | Group | Folders | Label weight | SHD AUROC, mean and spread | Mean AUROC of 12 outputs |
 |---|---|---|---|---|
+| Final, copies the Teacher | `student_hlw0.25_s42` to `_s47` | 0.25 | 83.17, 0.17 | 80.82, 0.25 |
 | Copies the Teacher | `student_distill_s42` to `_s47` | 0.5 | 83.04, 0.20 | 80.53, 0.27 |
 | Labels only | `student_labels_only_s42` to `_s47` | 1.0 | 82.62, 0.23 | 79.94, 0.28 |
 
@@ -33,7 +36,13 @@ Each folder holds three files.
 The weights and the per-patient predictions stay on the lab server, under
 `cnn_profiling_2/student-distill/checkpoints/student` and `cnn_profiling_2/student-distill/runs`.
 
-## FP16 Students
+## FP16 and INT8 Students
+
+For the final Student, `int8_ptq/fp32_fp16_int8_tuned_six_seed_summary.json` gives a mean SHD
+AUROC of 83.17 in FP32, 83.17 in FP16, and 83.05 in INT8 post-training over the 6 seeds. The
+files in `int8_ptq/` also hold the per-label scores and a CPU timing for seed 42.
+
+The older comparison below is for the label weight 0.5 Students.
 
 `fp16_vs_fp32_val.json` compares each Teacher-copying Student with its FP16 version, made by
 `scripts/run_quantize.py`. The mean SHD AUROC is 83.04 in both, the largest change for any seed is

@@ -48,8 +48,8 @@ Only the Teacher and the Student are trained by us.
 | EchoNext-Mini | Released small version, ResNet design | 1.05M | 82.0 published, 81.97 in our run | Baseline to compare against |
 | ECG-FM | Pretrained ECG foundation model | 90.9M | None yet | Starting point for the Teacher |
 | Teacher | ECG-FM plus a new output layer | 90.4M | 85.15 on Validation | Fine-tune it, and it must beat 82.0 |
-| Student | EchoNext-Mini design, made narrower | 0.10M | 83.04 on Validation | Train it by distillation |
-| Student FP16 and INT8 | Student stored in 16 or 8 bits | 0.10M | FP16 83.04 on Validation, INT8 to measure | Quantize and deploy it |
+| Student | EchoNext-Mini design, made narrower | 0.10M | 83.17 on Validation | Train it by distillation |
+| Student FP16 and INT8 | Student stored in 16 or 8 bits | 0.10M | FP16 83.17 and INT8 83.05 on Validation | Quantize and deploy it |
 
 AUROC is explained under [How we judge a model](#how-we-judge-a-model). The EchoNext score is the
 published one. For EchoNext-Mini, our run of the released weights on the Test ECGs gives 81.97,
@@ -99,7 +99,8 @@ the mean over seeds 42 to 47, and the [Student results](results/student/README.m
 | Model | Validation | Test |
 |---|---|---|
 | Teacher | 85.15 | Not scored yet |
-| Student, copies the Teacher | 83.04 | Not scored yet |
+| Student, final (label weight 0.25) | 83.17 | Not scored yet |
+| Student, label weight 0.5 | 83.04 | Not scored yet |
 | Student, labels only | 82.62 | Not scored yet |
 | EchoNext-Mini | 81.48 | 81.97 |
 | Logistic regression | 77.29 | Not scored yet |
@@ -271,12 +272,14 @@ your role's stand-in in that test with the real call.
 - **Done:** A logistic regression baseline scores 77.29 SHD AUROC on Validation.
 - **Done:** The Teacher is fine-tuned and scores 85.15 SHD AUROC on Validation. The
   [Teacher guide](docs/teacher.md) covers how to download it and make its predictions.
-- **Done:** The Student copies the Teacher and scores 83.04 SHD AUROC on Validation, the mean of 6
-  seeds. A labels-only control scores 82.62. The [Student results](results/student/README.md) give
-  the spread and the training speed.
-- **Done:** The FP16 Student keeps the same 83.04 and halves the weights, from 423,352 to 211,820
-  bytes.
-- **Next:** INT8 post-training and quant-aware conversion, then the subgroup and calibration audit.
+- **Done:** The final Student copies the Teacher with a label weight of 0.25 and scores 83.17 SHD
+  AUROC on Validation, the mean of 6 seeds. That is 1.98 points below the Teacher. A label weight
+  of 0.5 scores 83.04 and a labels-only control scores 82.62. The
+  [Student results](results/student/README.md) give the spread and the training speed.
+- **Done:** On the final Student, FP16 keeps 83.17 and INT8 post-training scores 83.05, with the
+  INT8 file at about half the FP32 size.
+- **Next:** The tasks in [LIVE_TODO.md](LIVE_TODO.md), due Dec 13: quant-aware INT8, the subgroup
+  and calibration audit, unified speed numbers, and the demo.
 - **Next:** Score every model on Test once, at the end.
 - **Not decided yet:** The one deployment device for steps 4 and 5.
 
