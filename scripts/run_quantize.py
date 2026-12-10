@@ -36,6 +36,8 @@ def main(argv: list[str] | None = None) -> None:
             copy.deepcopy(source), train, val, args.output_dir, device=args.device,
         ),
     }
+    # The INT8 post-training model runs in ONNX Runtime, which only takes CPU inputs here.
+    cpu_only = {"student_int8_post"}
     datasets = [val] + ([EchoNextDataset(args.data_dir, "test")] if args.with_test else [])
     for name, convert in conversions.items():
         # A version still being written is skipped, so the finished ones can be scored meanwhile.
@@ -45,7 +47,8 @@ def main(argv: list[str] | None = None) -> None:
             print(f"Skipped {name}: {error}")
             continue
         for dataset in datasets:
-            print(write_run(model, name, dataset, runs_root=args.runs_root, device=args.device))
+            device = "cpu" if name in cpu_only else args.device
+            print(write_run(model, name, dataset, runs_root=args.runs_root, device=device))
 
 
 if __name__ == "__main__":

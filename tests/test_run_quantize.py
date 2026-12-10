@@ -22,12 +22,12 @@ def test_unwritten_versions_are_skipped_and_finished_ones_scored(data_dir, tmp_p
     script = load_script("run_quantize")
     script.load_mini = lambda device="cpu": TinyModel()
     script.to_fp16 = copy.deepcopy
+    script.to_int8_post_training = lambda model, calibration, output_dir: copy.deepcopy(model)
 
     script.main(["--data-dir", str(data_dir), "--runs-root", str(tmp_path / "runs")])
 
-    assert sorted(path.name for path in (tmp_path / "runs").iterdir()) == ["student_fp16"]
+    assert sorted(path.name for path in (tmp_path / "runs").iterdir()) == ["student_fp16", "student_int8_post"]
     output = capsys.readouterr().out
-    assert "Skipped student_int8_post: Role D: convert to INT8 with calibration" in output
     assert "Skipped student_int8_qat: Role D: run quant-aware training" in output
 
 
@@ -55,7 +55,7 @@ def test_a_conversion_that_changes_its_model_leaves_the_next_one_untouched(data_
         model.layer.weight.data.zero_()
         return model
 
-    def record(model, calibration):
+    def record(model, calibration, output_dir):
         seen["weight"] = model.layer.weight.detach().clone()
         raise NotImplementedError("stop here")
 
@@ -64,3 +64,20 @@ def test_a_conversion_that_changes_its_model_leaves_the_next_one_untouched(data_
     script.main(["--data-dir", str(data_dir), "--runs-root", str(tmp_path / "runs")])
 
     assert torch.equal(seen["weight"], original)
+
+
+def test_the_int8_post_training_model_is_scored_on_cpu_whatever_the_device(data_dir, tmp_path, load_script):
+    script = load_script("run_quantize")
+    script.load_mini = lambda device="cpu": TinyModel()
+    script.to_fp16 = copy.deepcopy
+    script.to_int8_post_training = lambda model, calibration, output_dir: copy.deepcopy(model)
+    devices = {}
+
+    def record_device(model, name, dataset, *, runs_root, device):
+        devices[name] = device
+        return name
+
+    script.write_run = record_device
+    script.main(["--data-dir", str(data_dir), "--runs-root", str(tmp_path / "runs"), "--device", "cuda"])
+
+    assert devices == {"student_fp16": "cuda", "student_int8_post": "cpu"}
