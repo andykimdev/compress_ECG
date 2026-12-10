@@ -1,7 +1,8 @@
 # Live to-do
 
 This is the team's working list for finishing the project. It covers every task left to deliver
-the revised proposal. **Everything is due Sunday, Dec 13.**
+the revised proposal. **All computation is due Sunday, Dec 13.** The final report is due the
+week of Dec 20.
 
 ## How to use this list
 
@@ -25,13 +26,14 @@ the revised proposal. **Everything is due Sunday, Dec 13.**
 
 ## Timeline
 
-Red bars are the critical path. A delay on any of them moves the finish date.
+Red bars are the critical path for the computation. A delay on any of them moves the Dec 13
+finish.
 
 ```mermaid
 gantt
     dateFormat YYYY-MM-DD
     axisFormat %a %d
-    title Tickets by person, due Sun Dec 13
+    title Computation due Sun Dec 13, report due the week of Dec 20
     section Andy
     T01 Pick the final Student :done, crit, t01, 2026-12-10, 2026-12-11
     T02 Choose the devices :t02, 2026-12-10, 2026-12-11
@@ -57,12 +59,12 @@ gantt
     T14 Build the Pareto chart :t14, 2026-12-10, 2026-12-14
     T17 Compute cost per million ECGs :t17, 2026-12-12, 2026-12-13
     section Everyone
-    T20 Write the final report :crit, t20, 2026-12-13, 2026-12-14
+    T20 Write the final report :t20, 2026-12-14, 2026-12-21
 ```
 
 The critical path in order:
 T01 final Student, T08 quant-aware INT8, T15 Validation runs, T16 audit, T18 calibration plots,
-T19 Test once, T20 report.
+T19 Test once. The report follows in the week of Dec 20.
 
 ## Tasks by person
 
@@ -176,7 +178,7 @@ T19 Test once, T20 report.
 
 ### Everyone
 
-- [ ] **T20 Write the final report**, due Sun Dec 13. Each person writes the section for their tickets, and Andy merges the sections.
+- [ ] **T20 Write the final report**, due Week of Dec 20. Each person writes the section for their tickets, and Andy merges the sections.
   - **Done when:** The report draft is complete.
-  - **Waits for:** T19 for the final numbers. Writing starts Dec 12.
+  - **Waits for:** T19 for the final numbers. Writing can start any time.
   - **Start from:** `docs/`
