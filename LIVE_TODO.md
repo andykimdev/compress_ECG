@@ -37,9 +37,9 @@ gantt
     section Andy
     T01 Pick the final Student :done, crit, t01, 2026-12-10, 2026-12-11
     T02 Choose the devices :done, t02, 2026-12-10, 2026-12-11
-    T07 Add intervals to the Student gaps :t07, 2026-12-10, 2026-12-12
-    T11 Run the GPU speed benchmark :t11, 2026-12-10, 2026-12-13
-    T14 Make the Validation runs :crit, t14, 2026-12-12, 2026-12-13
+    T07 Add intervals to the Student gaps :done, t07, 2026-12-10, 2026-12-12
+    T11 Run the GPU speed benchmark :done, t11, 2026-12-10, 2026-12-13
+    T14 Make the Validation runs :done, crit, t14, 2026-12-12, 2026-12-13
     T18 Score Test once :crit, t18, 2026-12-13, 2026-12-14
     section Jason
     T03 Write overall scoring :t03, 2026-12-10, 2026-12-12
@@ -77,17 +77,17 @@ report follows in the week of Dec 20.
   - **Done when:** The README names both machines.
   - **Waits for:** Nothing, start now
   - **Start from:** `README.md`
-- [ ] **T07 Add intervals to the Student gaps**, due Fri Dec 11. Compute the Student vs Teacher and Student vs EchoNext-Mini gaps with paired 95% intervals.
+- [x] **T07 Add intervals to the Student gaps**, due Fri Dec 11. Compute the Student vs Teacher and Student vs EchoNext-Mini gaps with paired 95% intervals.
   - **Done when:** Gap files are committed for the final Student.
   - **Waits for:** T01
   - **Runs on:** Lab server (needs the Teacher's patient-level runs)
   - **Start from:** `scripts/compare_runs.py`
-- [ ] **T11 Run the GPU speed benchmark**, due Sat Dec 12. Time every GPU-capable model in one run on the lab GPU.
+- [x] **T11 Run the GPU speed benchmark**, due Sat Dec 12. Time every GPU-capable model in one run on the lab GPU.
   - **Done when:** One results file covers every model from one GPU.
   - **Waits for:** T01, T02
   - **Runs on:** Lab GPU
   - **Start from:** `scripts/time_student.py`
-- [ ] **T14 Make the Validation runs**, due Sat Dec 12. Save Validation predictions for EchoNext-Mini, the Teacher, and the final Student in FP32, FP16, and INT8.
+- [x] **T14 Make the Validation runs**, due Sat Dec 12. Save Validation predictions for EchoNext-Mini, the Teacher, and the final Student in FP32, FP16, and INT8.
   - **Done when:** Runs are on the lab server and shared with the team.
   - **Waits for:** T01
   - **Runs on:** Lab GPU
