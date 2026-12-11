@@ -24,22 +24,32 @@ week of Dec 20.
 - **Data:** Commit aggregate numbers only. Patient-level predictions and checkpoints stay off
   GitHub.
 
+## Progress
+
+| Person | Done | Left | Next due |
+|---|---|---|---|
+| Andy | 5 | 1 | T18 Score Test once, Sun Dec 13 |
+| Jason | 0 | 5 | T03 Write overall scoring, Fri Dec 11 |
+| Robert | 0 | 2 | T10 Run the CPU speed benchmark, Sat Dec 12 |
+| Sanjay | 0 | 2 | T05 Write sensitivity and flip rate, Fri Dec 11 |
+| Shaurya | 0 | 3 | T08 Try inference speedups, Sat Dec 12 |
+| Everyone | 0 | 1 | T19 Write the final report, Week of Dec 20 |
+
 ## Timeline
 
-Red bars are the critical path for the computation. A delay on any of them moves the Dec 13
-finish.
-
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"doneTaskBkgColor": "#2da44e", "doneTaskBorderColor": "#1a7f37", "taskBkgColor": "#d0d7de", "taskBorderColor": "#6e7781", "critBkgColor": "#cf222e", "critBorderColor": "#82071e", "taskTextColor": "#1f2328", "taskTextDarkColor": "#1f2328", "taskTextLightColor": "#ffffff", "taskTextOutsideColor": "#8c959f", "titleColor": "#8c959f", "textColor": "#8c959f", "sectionBkgColor": "rgba(140,149,159,0.12)", "altSectionBkgColor": "rgba(140,149,159,0.04)", "sectionBkgColor2": "rgba(140,149,159,0.12)", "gridColor": "rgba(140,149,159,0.35)", "todayLineColor": "#0969da"}}}%%
 gantt
     dateFormat YYYY-MM-DD
     axisFormat %a %d
+    todayMarker stroke-width:3px,stroke:#0969da
     title Computation due Sun Dec 13, report due the week of Dec 20
     section Andy
-    T01 Pick the final Student :done, crit, t01, 2026-12-10, 2026-12-11
-    T02 Choose the devices :done, t02, 2026-12-10, 2026-12-11
-    T07 Add intervals to the Student gaps :done, t07, 2026-12-10, 2026-12-12
-    T11 Run the GPU speed benchmark :done, t11, 2026-12-10, 2026-12-13
-    T14 Make the Validation runs :done, crit, t14, 2026-12-12, 2026-12-13
+    T01 Pick the final Student (done) :done, t01, 2026-12-10, 2026-12-11
+    T02 Choose the devices (done) :done, t02, 2026-12-10, 2026-12-11
+    T07 Add intervals to the Student gaps (done) :done, t07, 2026-12-10, 2026-12-12
+    T11 Run the GPU speed benchmark (done) :done, t11, 2026-12-10, 2026-12-13
+    T14 Make the Validation runs (done) :done, t14, 2026-12-12, 2026-12-13
     T18 Score Test once :crit, t18, 2026-12-13, 2026-12-14
     section Jason
     T03 Write overall scoring :t03, 2026-12-10, 2026-12-12
@@ -60,6 +70,15 @@ gantt
     section Everyone
     T19 Write the final report :t19, 2026-12-14, 2026-12-21
 ```
+
+How to read the timeline:
+
+- **Green bar, marked (done):** The task is finished.
+- **Red bar:** The task is not done and is on the critical path. A delay here moves the Dec 13
+  finish.
+- **Gray bar:** The task is not done and has some slack.
+- **Blue vertical line:** Today.
+- **Bar length:** From the day the task can start to the end of its due day.
 
 The critical path in order:
 T01 final Student, T14 Validation runs, T15 audit, T17 calibration plots, T18 Test once. The
