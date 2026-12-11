@@ -286,7 +286,8 @@ your role's stand-in in that test with the real call.
 - **Next:** The tasks in [LIVE_TODO.md](LIVE_TODO.md), with all computation due Dec 13: the
   subgroup and calibration audit, unified speed numbers, and the demo.
 - **Next:** Score every model on Test once, at the end.
-- **Not decided yet:** The one deployment device for steps 4 and 5.
+- **Decided:** Every final speed number comes from the lab server, using its CPU with pinned
+  threads and its NVIDIA RTX PRO 6000 GPU, so all timings fit in one table.
 
 ## The data
 

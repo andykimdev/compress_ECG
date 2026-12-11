@@ -36,7 +36,7 @@ gantt
     title Computation due Sun Dec 13, report due the week of Dec 20
     section Andy
     T01 Pick the final Student :done, crit, t01, 2026-12-10, 2026-12-11
-    T02 Choose the devices :t02, 2026-12-10, 2026-12-11
+    T02 Choose the devices :done, t02, 2026-12-10, 2026-12-11
     T07 Add intervals to the Student gaps :t07, 2026-12-10, 2026-12-12
     T11 Run the GPU speed benchmark :t11, 2026-12-10, 2026-12-13
     T14 Make the Validation runs :crit, t14, 2026-12-12, 2026-12-13
@@ -73,7 +73,7 @@ report follows in the week of Dec 20.
   - **Done when:** The README names the final Student and its 6 checkpoints.
   - **Waits for:** Nothing, start now
   - **Start from:** `results/student/README.md`
-- [ ] **T02 Choose the devices**, due Thu Dec 10. Pick the one CPU machine and the GPU that every speed number will come from.
+- [x] **T02 Choose the devices**, due Thu Dec 10. Every final speed number comes from the lab server: its CPU with pinned threads, and its NVIDIA RTX PRO 6000 GPU.
   - **Done when:** The README names both machines.
   - **Waits for:** Nothing, start now
   - **Start from:** `README.md`
@@ -131,7 +131,7 @@ report follows in the week of Dec 20.
 - [ ] **T10 Run the CPU speed benchmark**, due Sat Dec 12. Write one script that times every model on synthetic ECGs at batch sizes 1, 8, 64, 256 and 1, 2, 4 threads, recording speed, memory, and file size. Run it on the final models.
   - **Done when:** One results file covers every model from one CPU.
   - **Waits for:** Script now. Andy runs the final timing after T01 and T02.
-  - **Runs on:** Write it on your machine. Andy runs the final timing on the chosen CPU
+  - **Runs on:** Write it on your machine. Andy runs the final timing on the lab server CPU with pinned threads
   - **Start from:** `src/compress_ecg/profiling.py`, `results/student/int8_ptq/cpu_benchmark_s42.json`
 - [ ] **T12 Build the side by side demo**, due Sat Dec 12. Show the Teacher and the Student on synthetic ECGs with prediction, model size, and time per ECG.
   - **Done when:** The demo runs from one command.
@@ -155,7 +155,7 @@ report follows in the week of Dec 20.
 ### Shaurya
 
 - [ ] **T08 Try inference speedups**, due Sat Dec 12. Try torch.compile, operator fusion, and ONNX Runtime FP32 on the Student, with a profiler table before and after each.
-  - **Done when:** Before and after tables are committed, all from the T02 CPU.
+  - **Done when:** Before and after tables are committed, with each pair from one machine.
   - **Waits for:** T02
   - **Runs on:** Your machine, with before and after on the same one
   - **Start from:** `src/compress_ecg/profiling.py`, `scripts/run_profile.py`
