@@ -1,0 +1,20 @@
+{
+  "split": "val",
+  "model_a": "student",
+  "model_b": "teacher",
+  "seed": 0,
+  "label": "shd_moderate_or_greater_flag",
+  "auroc_a": 0.8309,
+  "auroc_b": 0.8515,
+  "gap": -0.0206,
+  "auroc_a_low": 0.8189,
+  "auroc_a_high": 0.8426,
+  "auroc_b_low": 0.8399,
+  "auroc_b_high": 0.8622,
+  "gap_low": -0.0264,
+  "gap_high": -0.015,
+  "share_a_ahead": 0.0,
+  "n_ecgs": 4626,
+  "n_patients": 4626,
+  "n_resamples": 2000
+}

@@ -49,6 +49,20 @@ The older comparison below is for the label weight 0.5 Students.
 0.0008 points, and the largest change in any predicted probability is 0.0028. Weights and buffers
 shrink from 423,352 to 211,820 bytes.
 
+## Final Student gaps
+
+`final_gaps/` compares each final Student seed with the Teacher and with EchoNext-Mini on the same
+4,626 Validation ECGs, made by `scripts/compare_runs.py`. Each file gives the SHD AUROC gap and a
+95% interval from 2,000 redraws of the patients, with the same patients for both models.
+
+| Comparison | Mean gap over 6 seeds | Lowest and highest interval bound over the seeds |
+|---|---|---|
+| Final Student minus Teacher | -1.98 | -2.84 to -1.21 |
+| Final Student minus EchoNext-Mini | +1.69 | +0.82 to +2.57 |
+
+Every seed's interval excludes zero in both comparisons. The Teacher gap intervals also include
+-2, so the data cannot say whether the Student is reliably within 2 points of the Teacher.
+
 ## Training speed
 
 `profiling/` holds the step timings made by `scripts/profile_student_training.py`. The `before` and
@@ -63,6 +77,24 @@ warm-up, and repeat count, and each `profiler_*.txt` file holds the PyTorch Prof
 [`../teacher/teacher_speed_gpu2.json`](../teacher/teacher_speed_gpu2.json). Both were timed on the
 same GPU model on the lab server, an NVIDIA RTX PRO 6000, with 10 warm-up and 50 timed calls per batch size, and both time only the
 forward pass on a batch already on the GPU.
+
+### Final timing on one GPU
+
+On Dec 10 every model was timed in one session on the same lab GPU, an NVIDIA RTX PRO 6000, with
+`scripts/time_student.py` and `scripts/time_teacher.py`. The files are `final_speed_gpu.json`
+for the final Student (seed 42),
+[`../teacher/final_speed_gpu.json`](../teacher/final_speed_gpu.json), and
+[`../baselines/mini_speed_gpu.json`](../baselines/mini_speed_gpu.json).
+
+| Model | Parameters | ms per ECG, batch 1 | ms per ECG, batch 256 |
+|---|---|---|---|
+| Teacher, FP32 | 90,383,340 | 5.48 | 1.19 |
+| Teacher, BF16 | 90,383,340 | 4.98 | 0.51 |
+| EchoNext-Mini, FP32 | 1,046,080 | 2.12 | 0.0083 |
+| Final Student, FP32 | 104,436 | 1.83 | 0.0076 |
+| Final Student, FP16 | 104,436 | 3.56 | 0.0097 |
+
+INT8 runs in ONNX Runtime on the CPU, so it is timed in the CPU benchmark instead.
 
 ## Stand-in runs
 

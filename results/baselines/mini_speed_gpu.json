@@ -1,0 +1,108 @@
+{
+  "model": "mini",
+  "checkpoint": "/DATA/process_KK/cnn_profiling_2/compress_ECG/external/IntroECG/7-EchoNext Minimodel/models/echonext_multilabel_minimodel/weights.pt",
+  "checkpoint_sha256": "aac57aad0ec9763021c6264e89c74e3d78f8b711159b1880e5bd4515d5e21cd6",
+  "parameters": 1046080,
+  "code": {
+    "commit": "4c939904eb5c4382f1985e4d330c11c372eac905",
+    "dirty": true
+  },
+  "torch": "2.14.1+cu130",
+  "split": "val",
+  "device": "cuda",
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+  "warmup": 10,
+  "repeats": 50,
+  "timed": "The model's forward pass on a batch that is already on the device. Reading from disk and data loading are not timed.",
+  "peak_gpu_memory": "Bytes from torch.cuda.max_memory_allocated over the warm-up and timed calls of one row. The model's weights and the input batch are included.",
+  "rows": [
+    {
+      "precision": "fp32",
+      "batch_size": 1,
+      "repeats": 50,
+      "ms_per_batch": 2.1154,
+      "ms_per_ecg": 2.1154,
+      "ms_per_ecg_p5": 2.0921,
+      "ms_per_ecg_p95": 2.2076,
+      "ecgs_per_second": 472.7294,
+      "peak_gpu_memory_bytes": 38637568
+    },
+    {
+      "precision": "fp32",
+      "batch_size": 8,
+      "repeats": 50,
+      "ms_per_batch": 2.1034,
+      "ms_per_ecg": 0.2629,
+      "ms_per_ecg_p5": 0.2605,
+      "ms_per_ecg_p95": 0.2756,
+      "ecgs_per_second": 3803.3475,
+      "peak_gpu_memory_bytes": 41174016
+    },
+    {
+      "precision": "fp32",
+      "batch_size": 64,
+      "repeats": 50,
+      "ms_per_batch": 2.1426,
+      "ms_per_ecg": 0.0335,
+      "ms_per_ecg_p5": 0.0333,
+      "ms_per_ecg_p95": 0.0339,
+      "ecgs_per_second": 29869.6893,
+      "peak_gpu_memory_bytes": 61852672
+    },
+    {
+      "precision": "fp32",
+      "batch_size": 256,
+      "repeats": 50,
+      "ms_per_batch": 2.1371,
+      "ms_per_ecg": 0.0083,
+      "ms_per_ecg_p5": 0.0083,
+      "ms_per_ecg_p95": 0.0085,
+      "ecgs_per_second": 119790.725,
+      "peak_gpu_memory_bytes": 132210176
+    },
+    {
+      "precision": "fp16",
+      "batch_size": 1,
+      "repeats": 50,
+      "ms_per_batch": 2.5492,
+      "ms_per_ecg": 2.5492,
+      "ms_per_ecg_p5": 2.5255,
+      "ms_per_ecg_p95": 2.7166,
+      "ecgs_per_second": 392.283,
+      "peak_gpu_memory_bytes": 36144640
+    },
+    {
+      "precision": "fp16",
+      "batch_size": 8,
+      "repeats": 50,
+      "ms_per_batch": 2.5591,
+      "ms_per_ecg": 0.3199,
+      "ms_per_ecg_p5": 0.3174,
+      "ms_per_ecg_p95": 0.3232,
+      "ecgs_per_second": 3126.0441,
+      "peak_gpu_memory_bytes": 38217728
+    },
+    {
+      "precision": "fp16",
+      "batch_size": 64,
+      "repeats": 50,
+      "ms_per_batch": 2.4807,
+      "ms_per_ecg": 0.0388,
+      "ms_per_ecg_p5": 0.0383,
+      "ms_per_ecg_p95": 0.0414,
+      "ecgs_per_second": 25799.5361,
+      "peak_gpu_memory_bytes": 48538624
+    },
+    {
+      "precision": "fp16",
+      "batch_size": 256,
+      "repeats": 50,
+      "ms_per_batch": 2.4855,
+      "ms_per_ecg": 0.0097,
+      "ms_per_ecg_p5": 0.0096,
+      "ms_per_ecg_p95": 0.0114,
+      "ecgs_per_second": 102997.165,
+      "peak_gpu_memory_bytes": 87918080
+    }
+  ]
+}
