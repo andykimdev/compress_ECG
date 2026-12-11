@@ -1,8 +1,7 @@
 # Live to-do
 
 This is the team's working list for finishing the project. It covers every task left to deliver
-the revised proposal. **All computation is due Sunday, Dec 13.** The final report is due the
-week of Dec 20.
+the revised proposal. **All computation is due Sunday, Dec 13.** The final report is due Friday, Dec 18.
 
 ## How to use this list
 
@@ -33,7 +32,7 @@ week of Dec 20.
 | Robert | 0 | 2 | T10 Run the CPU speed benchmark, Sat Dec 12 |
 | Sanjay | 0 | 2 | T05 Write sensitivity and flip rate, Fri Dec 11 |
 | Shaurya | 0 | 3 | T08 Try inference speedups, Sat Dec 12 |
-| Everyone | 0 | 1 | T19 Write the final report, Week of Dec 20 |
+| Everyone | 0 | 1 | T19 Write the final report, Fri Dec 18 |
 
 ## Timeline
 
@@ -43,7 +42,7 @@ gantt
     dateFormat YYYY-MM-DD
     axisFormat %a %d
     todayMarker stroke-width:3px,stroke:#0969da
-    title Computation due Sun Dec 13, report due the week of Dec 20
+    title Computation due Sun Dec 13, report due Fri Dec 18
     section Andy
     T01 Pick the final Student (done) :done, t01, 2026-12-10, 2026-12-11
     T02 Choose the devices (done) :done, t02, 2026-12-10, 2026-12-11
@@ -68,7 +67,7 @@ gantt
     T13 Build the Pareto chart :t13, 2026-12-10, 2026-12-14
     T16 Compute cost per million ECGs :t16, 2026-12-12, 2026-12-13
     section Everyone
-    T19 Write the final report :t19, 2026-12-14, 2026-12-21
+    T19 Write the final report :t19, 2026-12-14, 2026-12-19
 ```
 
 How to read the timeline:
@@ -81,8 +80,8 @@ How to read the timeline:
 - **Bar length:** From the day the task can start to the end of its due day.
 
 The critical path in order:
-T01 final Student, T14 Validation runs, T15 audit, T17 calibration plots, T18 Test once. The
-report follows in the week of Dec 20.
+T01 final Student, T14 Validation runs, T15 audit, T17 calibration plots, T18 Test once. The report is
+due Fri Dec 18.
 
 ## Tasks by person
 
@@ -191,7 +190,7 @@ report follows in the week of Dec 20.
 
 ### Everyone
 
-- [ ] **T19 Write the final report**, due the week of Dec 20. Each person writes the section for their tickets, and Andy merges the sections.
+- [ ] **T19 Write the final report**, due Fri Dec 18. Each person writes the section for their tickets, and Andy merges the sections.
   - **Done when:** The report draft is complete.
   - **Waits for:** T18 for the final numbers. Writing can start any time.
   - **Start from:** `docs/`
