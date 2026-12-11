@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Measure a saved Student's prediction speed and GPU memory, the same way time_teacher.py does.
+Measure a saved Student's or EchoNext-Mini's prediction speed and GPU memory, like time_teacher.py.
 
 Purpose:
 - Time the Student's forward pass at several batch sizes, in FP32 and FP16.
@@ -18,7 +18,7 @@ from pathlib import Path
 import torch
 from torch.utils.data import DataLoader
 
-from compress_ecg.baseline import DEFAULT_MINI_DIR
+from compress_ecg.baseline import DEFAULT_MINI_DIR, MINI_CHECKPOINT, load_mini
 from compress_ecg.data import EchoNextDataset
 from compress_ecg.predictions import run_manifest, sha256_file
 from compress_ecg.student import load_student
@@ -43,7 +43,8 @@ def main(argv: list[str] | None = None) -> None:
         argv: Command line arguments without the program name. None reads them from sys.argv.
     """
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--checkpoint", required=True, help="best_student.pt from run_student.py")
+    parser.add_argument("--model", default="student", choices=("student", "mini"), help="Which model to time")
+    parser.add_argument("--checkpoint", help="best_student.pt from run_student.py, needed for --model student")
     parser.add_argument("--mini-dir", type=Path, default=DEFAULT_MINI_DIR)
     parser.add_argument("--data-dir", help="Defaults to ECHONEXT_DIR, then data/echonext/1.1.1")
     parser.add_argument("--split", default="val", choices=("train", "val"), help="ECGs that fill the batches")
@@ -55,6 +56,9 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--output", default="results/student/student_speed.json",
                         help="JSON file for the summary numbers, which are safe to commit")
     args = parser.parse_args(argv)
+    if args.model == "student" and not args.checkpoint:
+        parser.error("--checkpoint is required for --model student")
+    checkpoint = args.checkpoint if args.model == "student" else str(Path(args.mini_dir) / MINI_CHECKPOINT)
 
     dataset = EchoNextDataset(args.data_dir, args.split)
     if max(args.batch_sizes) > len(dataset):
@@ -68,7 +72,10 @@ def main(argv: list[str] | None = None) -> None:
     rows = []
     for precision in args.precisions:
         dtype = DTYPES[precision]
-        model = load_student(args.checkpoint, mini_dir=args.mini_dir, device=args.device).to(dtype)
+        if args.model == "mini":
+            model = load_mini(args.mini_dir, device=args.device).to(dtype)
+        else:
+            model = load_student(args.checkpoint, mini_dir=args.mini_dir, device=args.device).to(dtype)
         for batch_size in args.batch_sizes:
             waveform, tabular = (batch[key][:batch_size].to(device, dtype) for key in ("waveform", "tabular"))
             if on_gpu:
@@ -85,9 +92,9 @@ def main(argv: list[str] | None = None) -> None:
                 "peak_gpu_memory_bytes": torch.cuda.max_memory_allocated(device) if on_gpu else None,
             })
 
-    manifest = run_manifest("student", dataset)
+    manifest = run_manifest(args.model, dataset)
     result = {
-        "model": "student", "checkpoint": args.checkpoint, "checkpoint_sha256": sha256_file(args.checkpoint),
+        "model": args.model, "checkpoint": checkpoint, "checkpoint_sha256": sha256_file(checkpoint),
         "parameters": sum(parameter.numel() for parameter in model.parameters()),
         "code": manifest["code"], "torch": manifest["versions"]["torch"], "split": args.split,
         "device": args.device, "gpu": torch.cuda.get_device_name(device) if on_gpu else None,
