@@ -13,16 +13,73 @@ Special Notes:
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
-import pandas as pd
-import numpy as np
-import json
 import matplotlib.pyplot as plt
-from sklearn.metrics import roc_curve, roc_auc_score
+import numpy as np
+import pandas as pd
+from sklearn.metrics import roc_auc_score, roc_curve
 
 from .data import AUDIT_COLUMNS, LABEL_COLUMNS, SHD_INDEX
-from .predictions import PredictionRun, load_run, basic_metrics
+from .predictions import PredictionRun, basic_metrics, load_run
+
+
+def _adaptive_calibration_error(
+    y: np.ndarray,
+    probabilities: np.ndarray,
+    bins: int = 10,
+) -> float | None:
+    """Calculate ECE with equal-frequency bins for one label."""
+    if bins <= 0:
+        raise ValueError("bins must be a positive integer")
+
+    y = np.asarray(y, dtype=float)
+    probabilities = np.asarray(probabilities, dtype=float)
+    if len(y) == 0:
+        return None
+    if y.shape != probabilities.shape:
+        raise ValueError("labels and probabilities must have the same shape")
+
+    order = np.argsort(probabilities, kind="stable")
+    adaptive_bins = np.array_split(order, min(bins, len(order)))
+    ece = 0.0
+    for indices in adaptive_bins:
+        if len(indices) == 0:
+            continue
+        mean_probability = probabilities[indices].mean()
+        observed_frequency = y[indices].mean()
+        ece += len(indices) / len(order) * abs(observed_frequency - mean_probability)
+    return float(ece)
+
+
+def adaptive_calibration_error(run: PredictionRun, bins: int = 10) -> float | None:
+    """Calculate adaptive-bin expected calibration error for the SHD label.
+
+    The observations are sorted by predicted probability and divided into
+    equal-frequency bins. ECE is the sample-weighted mean absolute difference
+    between observed frequency and mean predicted probability in each bin.
+
+    Args:
+        run: A loaded PredictionRun.
+        bins: Maximum number of adaptive probability bins.
+
+    Returns:
+        SHD ECE, or None when there are no observed SHD labels.
+
+    Raises:
+        ValueError: If bins is not positive.
+    """
+    mask = run.arrays["label_mask"][:, SHD_INDEX]
+    y = run.arrays["labels"][mask, SHD_INDEX]
+    probabilities = run.arrays["probabilities"][mask, SHD_INDEX]
+    return _adaptive_calibration_error(y, probabilities, bins=bins)
+
+
+# Common aliases for callers using ECE terminology.
+adaptive_ece = adaptive_calibration_error
+calculate_adaptive_ece = adaptive_calibration_error
+expected_calibration_error = adaptive_calibration_error
 
 
 def score_run(run: PredictionRun) -> pd.DataFrame:
@@ -36,7 +93,25 @@ def score_run(run: PredictionRun) -> pd.DataFrame:
         One row per label with AUROC, calibration error, and Brier score, each as a single
         value.
     """
-    raise NotImplementedError("Role E: compute overall AUROC, calibration error, and Brier score")
+    label_metrics = basic_metrics(run.arrays)
+    rows = []
+    for column, name in enumerate(LABEL_COLUMNS):
+        mask = run.arrays["label_mask"][:, column]
+        y = run.arrays["labels"][mask, column]
+        probabilities = run.arrays["probabilities"][mask, column]
+        metric = label_metrics[name]
+        rows.append(
+            {
+                "label": name,
+                "n_observed": metric["n_observed"],
+                "n_positive": metric["n_positive"],
+                "auroc": metric["auroc"],
+                "ece": _adaptive_calibration_error(y, probabilities),
+                "calibration_error": _adaptive_calibration_error(y, probabilities),
+                "brier": metric["brier"],
+            }
+        )
+    return pd.DataFrame(rows)
 
 
 def score_groups(run: PredictionRun) -> pd.DataFrame:
@@ -82,7 +157,9 @@ def aggregate_age_group_metrics(run: PredictionRun, *, age_width: int = 10) -> d
         upper = lower + age_width - 1
         band_name = f"{lower}-{upper}"
 
-        band_metadata = run.metadata.loc[valid & (age_values // age_width * age_width == lower)]
+        band_metadata = run.metadata.loc[
+            valid & (age_values // age_width * age_width == lower)
+        ]
         band_mask = np.isin(outputs["row_id"], band_metadata["row_id"])
         band_outputs = {
             name: value[band_mask]
@@ -136,7 +213,9 @@ def summarize_subgroup_gap(partition_metrics: dict) -> dict:
     }
 
 
-def recalibrate(validation_run: PredictionRun, test_run: PredictionRun) -> PredictionRun:
+def recalibrate(
+    validation_run: PredictionRun, test_run: PredictionRun
+) -> PredictionRun:
     """
     Fit a calibration correction on Validation and apply it to Test.
 
@@ -150,7 +229,7 @@ def recalibrate(validation_run: PredictionRun, test_run: PredictionRun) -> Predi
     raise NotImplementedError("Role E: fit on Validation only, then apply to Test")
 
 
-def write_scorecard(runs_root: str | Path, output_dir: str | Path) -> PredictionRun:
+def write_scorecard(runs_root: str | Path, output_dir: str | Path):
     """
     Compare every model found under a runs folder.
 
@@ -159,9 +238,10 @@ def write_scorecard(runs_root: str | Path, output_dir: str | Path) -> Prediction
         output_dir: Where to write the aggregate tables and figures.
 
     Returns:
-        The output folder.
+        A tuple of (PredictionRun, score_run DataFrame, group metrics dictionary).
     """
     prediction_run = load_run(runs_root)
+    score_metrics = score_run(prediction_run)
     outputs = prediction_run.arrays
     group_metrics = {}
     subgroup_summary = {}
@@ -171,11 +251,17 @@ def write_scorecard(runs_root: str | Path, output_dir: str | Path) -> Prediction
             group_metrics[col] = partition_metrics
             subgroup_summary[col] = summarize_subgroup_gap(partition_metrics)
             continue
-        group_partition = {name: group for name, group in prediction_run.metadata.groupby(col)}
+        group_partition = {
+            name: group for name, group in prediction_run.metadata.groupby(col)
+        }
         partition_metrics = {}
         for group_name, partition in group_partition.items():
             group_mask = np.isin(outputs["row_id"], partition["row_id"])
-            group_outputs = {output_name: output_val[group_mask] for output_name, output_val in outputs.items() if output_name != "label_columns"}
+            group_outputs = {
+                output_name: output_val[group_mask]
+                for output_name, output_val in outputs.items()
+                if output_name != "label_columns"
+            }
             group_outputs["label_columns"] = outputs["label_columns"]
 
             metrics = basic_metrics(group_outputs)
@@ -183,15 +269,21 @@ def write_scorecard(runs_root: str | Path, output_dir: str | Path) -> Prediction
         group_metrics[col] = partition_metrics
         subgroup_summary[col] = summarize_subgroup_gap(partition_metrics)
     group_metrics["subgroup_summary"] = subgroup_summary
-    (Path(output_dir) / "group_metrics.json").write_text(json.dumps(group_metrics, indent=2, allow_nan=False) + "\n")
+    (Path(output_dir) / "group_metrics.json").write_text(
+        json.dumps(group_metrics, indent=2, allow_nan=False) + "\n"
+    )
     plot_roc_auc(prediction_run, output_path=Path(output_dir) / "roc_auc.png")
-    plot_shd_calibration(prediction_run, output_path=Path(output_dir) / "shd_calibration.png")
+    plot_shd_calibration(
+        prediction_run, output_path=Path(output_dir) / "shd_calibration.png"
+    )
 
-    return prediction_run, group_metrics
+    return prediction_run, score_metrics, group_metrics
+
 
 def measure_model_size(model) -> int:
     """Return the size of a PyTorch model in bytes."""
     return sum(p.numel() * p.element_size() for p in model.parameters())
+
 
 def plot_roc_auc(
     run: PredictionRun,
@@ -233,7 +325,14 @@ def plot_roc_auc(
     y = run.arrays["labels"][mask, index]
     p = run.arrays["probabilities"][mask, index]
     if len(y) == 0 or np.unique(y).size < 2:
-        ax.text(0.5, 0.5, "No observed SHD labels", ha="center", va="center", transform=ax.transAxes)
+        ax.text(
+            0.5,
+            0.5,
+            "No observed SHD labels",
+            ha="center",
+            va="center",
+            transform=ax.transAxes,
+        )
         ax.set_xlim(0, 1)
         ax.set_ylim(0, 1)
     else:
@@ -291,7 +390,14 @@ def plot_shd_calibration(
     y = run.arrays["labels"][mask, SHD_INDEX]
     p = run.arrays["probabilities"][mask, SHD_INDEX]
     if len(y) == 0:
-        ax.text(0.5, 0.5, "No observed SHD labels", ha="center", va="center", transform=ax.transAxes)
+        ax.text(
+            0.5,
+            0.5,
+            "No observed SHD labels",
+            ha="center",
+            va="center",
+            transform=ax.transAxes,
+        )
         ax.set_xlim(0, 1)
         ax.set_ylim(0, 1)
         if output_path is not None:
@@ -318,8 +424,21 @@ def plot_shd_calibration(
     observed = np.asarray(observed, dtype=float)
     predicted = np.asarray(predicted, dtype=float)
     valid = ~np.isnan(observed) & ~np.isnan(predicted)
-    ax.plot([0, 1], [0, 1], linestyle="--", color="black", linewidth=1, label="Perfect calibration")
-    ax.plot(predicted[valid], observed[valid], marker="o", linewidth=2, label="SHD calibration")
+    ax.plot(
+        [0, 1],
+        [0, 1],
+        linestyle="--",
+        color="black",
+        linewidth=1,
+        label="Perfect calibration",
+    )
+    ax.plot(
+        predicted[valid],
+        observed[valid],
+        marker="o",
+        linewidth=2,
+        label="SHD calibration",
+    )
     ax.scatter(bin_centers[valid], observed[valid], s=20, alpha=0.8)
     ax.legend(loc="lower right", fontsize="small")
     ax.grid(alpha=0.2)
@@ -331,4 +450,3 @@ def plot_shd_calibration(
         fig.savefig(output_path, dpi=200, bbox_inches="tight")
 
     return fig, ax
-

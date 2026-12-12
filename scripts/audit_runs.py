@@ -1,8 +1,8 @@
-import argparse
 from pathlib import Path
+
 import pandas as pd
 
-from compress_ecg.audit import write_scorecard
+from compress_ecg.audit import adaptive_calibration_error, write_scorecard
 from compress_ecg.data import AUDIT_COLUMNS, LABEL_COLUMNS, SHD_INDEX
 
 """
@@ -16,30 +16,44 @@ python scripts/run_quantize.py --student results/student/stand_in/mini_teacher_p
 def main() -> None:
     pass
 
+
 def compare_prediction_runs(
     prediction_runs,
     prediction_group_metrics,
+    prediction_score_metrics=None,
     *,
     subgroup_layout="wide",
     profile_path: str | Path = "results/profiling/profile.csv",
 ):
     """
-    Compare SHD ROC-AUC and Brier score across saved prediction runs.
+    Compare SHD ROC-AUC, adaptive-bin calibration error, and Brier score across runs.
 
     Args:
         prediction_runs: Mapping of run name to PredictionRun.
-        prediction_group_metrics: Mapping of run name to the group metrics returned
-            by write_scorecard.
+        prediction_group_metrics: Mapping of run name to group metrics.
+        prediction_score_metrics: Optional mapping of run name to score_run DataFrames.
         subgroup_layout: "wide" gives one row per run and one column per subgroup
             metric. "long" gives one row per run/subgroup pair.
-        profile_path: Profile CSV containing model, batch_size, latency_mean_ms,
-            and parameter_count. Missing files/models leave profile columns empty.
+        profile_path: Profile CSV containing model, batch-size latency and parameter count.
 
     Returns:
-        A tuple of:
-        - one DataFrame comparing every run overall;
-        - a list of DataFrames comparing every run within each AUDIT_COLUMNS subgroup.
+        A tuple of the overall comparison and subgroup comparisons.
     """
+    # Also accept (prediction_runs, prediction_score_metrics, prediction_group_metrics)
+    # for callers that place overall scores second.
+    if prediction_score_metrics is not None:
+        first_values = (
+            list(prediction_group_metrics.values()) if prediction_group_metrics else []
+        )
+        second_values = (
+            list(prediction_score_metrics.values()) if prediction_score_metrics else []
+        )
+        if first_values and isinstance(first_values[0], pd.DataFrame) and second_values:
+            prediction_group_metrics, prediction_score_metrics = (
+                prediction_score_metrics,
+                prediction_group_metrics,
+            )
+
     if subgroup_layout not in ("wide", "long"):
         raise ValueError("subgroup_layout must be 'wide' or 'long'")
     shd_label = LABEL_COLUMNS[SHD_INDEX]
@@ -47,11 +61,30 @@ def compare_prediction_runs(
     overall_rows = []
     for run_name, run in prediction_runs.items():
         shd_metrics = run.metrics[shd_label]
-        overall_rows.append({
-            "run": run_name,
-            "shd_auroc": shd_metrics["auroc"],
-            "shd_brier": shd_metrics["brier"],
-        })
+        ece = None
+        if prediction_score_metrics is not None:
+            score_table = prediction_score_metrics.get(run_name)
+            if isinstance(score_table, pd.DataFrame):
+                shd_rows = score_table.loc[score_table["label"] == shd_label]
+                if not shd_rows.empty:
+                    if "ece" in shd_rows.columns:
+                        ece = shd_rows.iloc[0]["ece"]
+                    elif "calibration_error" in shd_rows.columns:
+                        ece = shd_rows.iloc[0]["calibration_error"]
+            elif isinstance(score_table, dict):
+                label_score = score_table.get(shd_label, {})
+                ece = label_score.get("ece", label_score.get("calibration_error"))
+        if ece is None:
+            ece = adaptive_calibration_error(run)
+
+        overall_rows.append(
+            {
+                "run": run_name,
+                "shd_auroc": shd_metrics["auroc"],
+                "shd_brier": shd_metrics["brier"],
+                "shd_ece": ece,
+            }
+        )
     overall = pd.DataFrame(overall_rows)
 
     group_comparisons = []
@@ -74,17 +107,27 @@ def compare_prediction_runs(
                 partition_metrics = group_metrics.get(subgroup_column, {})
                 for subgroup_name, label_metrics in partition_metrics.items():
                     shd_metrics = label_metrics[shd_label]
-                    group_rows.append({
-                        "subgroup_type": subgroup_column,
-                        "subgroup": subgroup_name,
-                        "run": run_name,
-                        "shd_auroc": shd_metrics["auroc"],
-                        "shd_brier": shd_metrics["brier"],
-                    })
-            group_comparisons.append(pd.DataFrame(
-                group_rows,
-                columns=["subgroup_type", "subgroup", "run", "shd_auroc", "shd_brier"],
-            ))
+                    group_rows.append(
+                        {
+                            "subgroup_type": subgroup_column,
+                            "subgroup": subgroup_name,
+                            "run": run_name,
+                            "shd_auroc": shd_metrics["auroc"],
+                            "shd_brier": shd_metrics["brier"],
+                        }
+                    )
+            group_comparisons.append(
+                pd.DataFrame(
+                    group_rows,
+                    columns=[
+                        "subgroup_type",
+                        "subgroup",
+                        "run",
+                        "shd_auroc",
+                        "shd_brier",
+                    ],
+                )
+            )
 
     overall = add_profile_metrics(overall, profile_path)
     group_comparisons = [
@@ -141,17 +184,29 @@ def load_profile_metrics(profile_path: str | Path) -> pd.DataFrame:
 
     rows = []
     for model_name, rows_for_model in batch_one.groupby("model", sort=True):
-        rows.append({
-            "model": str(model_name),
-            "mean_latency_ms": pd.to_numeric(rows_for_model["latency_mean_ms"], errors="coerce").mean(),
-            "parameter_count": pd.to_numeric(rows_for_model["parameter_count"], errors="coerce").dropna().iloc[0]
-            if pd.to_numeric(rows_for_model["parameter_count"], errors="coerce").notna().any()
-            else None,
-        })
+        rows.append(
+            {
+                "model": str(model_name),
+                "mean_latency_ms": pd.to_numeric(
+                    rows_for_model["latency_mean_ms"], errors="coerce"
+                ).mean(),
+                "parameter_count": pd.to_numeric(
+                    rows_for_model["parameter_count"], errors="coerce"
+                )
+                .dropna()
+                .iloc[0]
+                if pd.to_numeric(rows_for_model["parameter_count"], errors="coerce")
+                .notna()
+                .any()
+                else None,
+            }
+        )
     return pd.DataFrame(rows)
 
 
-def add_profile_metrics(comparison: pd.DataFrame, profile_path: str | Path) -> pd.DataFrame:
+def add_profile_metrics(
+    comparison: pd.DataFrame, profile_path: str | Path
+) -> pd.DataFrame:
     """Add batch-size-1 latency and parameter count columns to a run comparison."""
     result = comparison.copy()
     result["mean_latency_ms"] = None
@@ -165,8 +220,12 @@ def add_profile_metrics(comparison: pd.DataFrame, profile_path: str | Path) -> p
     for index, run_name in result["run"].items():
         model_name = profile_model_name(str(run_name))
         if model_name in profile_by_model.index:
-            result.at[index, "mean_latency_ms"] = profile_by_model.at[model_name, "mean_latency_ms"]
-            result.at[index, "parameter_count"] = profile_by_model.at[model_name, "parameter_count"]
+            result.at[index, "mean_latency_ms"] = profile_by_model.at[
+                model_name, "mean_latency_ms"
+            ]
+            result.at[index, "parameter_count"] = profile_by_model.at[
+                model_name, "parameter_count"
+            ]
     return result
 
 
@@ -182,23 +241,29 @@ if __name__ == "__main__":
 
     prediction_runs = {}
     prediction_group_metrics = {}
+    prediction_score_metrics = {}
     for run_dir in runs_dirs:
         run_name = "_".join(run_dir.split("/")[-2:])
         run_output_dir = output_dir / run_name
         run_output_dir.mkdir(parents=True, exist_ok=True)
         print(f"Writing scorecard for {run_name}")
-        prediction_run, group_metrics = write_scorecard(run_dir, output_dir / run_name)
+        prediction_run, score_metrics, group_metrics = write_scorecard(
+            run_dir, output_dir / run_name
+        )
         prediction_runs[run_name] = prediction_run
+        prediction_score_metrics[run_name] = score_metrics
         prediction_group_metrics[run_name] = group_metrics
 
     overall_comparison, subgroup_comparisons = compare_prediction_runs(
         prediction_runs,
         prediction_group_metrics,
+        prediction_score_metrics,
         profile_path=profile_path,
     )
     _, subgroup_comparisons_by_row = compare_prediction_runs(
         prediction_runs,
         prediction_group_metrics,
+        prediction_score_metrics,
         subgroup_layout="long",
         profile_path=profile_path,
     )
@@ -206,7 +271,10 @@ if __name__ == "__main__":
     output_dir.mkdir(parents=True, exist_ok=True)
     overall_comparison.to_csv(output_dir / "overall_comparison.csv", index=False)
 
-    subgroup_percentage_gaps = compare_subgroup_percentage_gaps(prediction_group_metrics)
-    subgroup_percentage_gaps.to_csv(output_dir / "subgroup_percentage_gaps.csv", index=False)
-
-
+    subgroup_percentage_gaps = compare_subgroup_percentage_gaps(
+        prediction_group_metrics
+    )
+    subgroup_percentage_gaps.to_csv(
+        output_dir / "subgroup_percentage_gaps.csv", index=False
+    )
+    print(overall_comparison)
