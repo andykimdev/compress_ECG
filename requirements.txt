@@ -7,3 +7,5 @@ matplotlib
 psutil
 joblib
 pytest
+onnx
+onnxruntime

@@ -401,13 +401,13 @@ write_final_report = create_markdown_report
 
 
 if __name__ == "__main__":
-    # Add new quantization runs
     # Combine results from multiple runs into a single scorecard and comparison table.
     runs_dirs = [
         "runs/mini/test",
         "runs/teacher/test",
         "runs/student/test",
         "runs/student_fp16/test",
+        "runs/student_int8_post/test",
     ]
     output_dir = Path("audit_results")
     profile_path = Path("results/profiling/profile.csv")
