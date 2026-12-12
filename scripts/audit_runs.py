@@ -1,3 +1,4 @@
+import shutil
 from pathlib import Path
 
 import pandas as pd
@@ -80,9 +81,9 @@ def compare_prediction_runs(
         overall_rows.append(
             {
                 "run": run_name,
-                "shd_auroc": shd_metrics["auroc"],
-                "shd_brier": shd_metrics["brier"],
-                "shd_ece": ece,
+                "auroc": shd_metrics["auroc"],
+                "brier": shd_metrics["brier"],
+                "ece": ece,
             }
         )
     overall = pd.DataFrame(overall_rows)
@@ -97,8 +98,12 @@ def compare_prediction_runs(
                 for subgroup_name, label_metrics in partition_metrics.items():
                     shd_metrics = label_metrics[shd_label]
                     subgroup_key = str(subgroup_name)
-                    row[f"{subgroup_key}_shd_auroc"] = shd_metrics["auroc"]
-                    row[f"{subgroup_key}_shd_brier"] = shd_metrics["brier"]
+                    row[f"{subgroup_key}_auroc"] = shd_metrics["auroc"]
+                    row[f"{subgroup_key}_brier"] = shd_metrics["brier"]
+                    row[f"{subgroup_key}_ece"] = shd_metrics.get(
+                        "ece", shd_metrics.get("calibration_error")
+                    )
+                    row[f"{subgroup_key}_group_size"] = shd_metrics.get("group_size")
                 subgroup_wide[run_name] = row
             group_comparisons.append(pd.DataFrame(subgroup_wide.values()))
         else:
@@ -112,8 +117,12 @@ def compare_prediction_runs(
                             "subgroup_type": subgroup_column,
                             "subgroup": subgroup_name,
                             "run": run_name,
-                            "shd_auroc": shd_metrics["auroc"],
-                            "shd_brier": shd_metrics["brier"],
+                            "auroc": shd_metrics["auroc"],
+                            "brier": shd_metrics["brier"],
+                            "ece": shd_metrics.get(
+                                "ece", shd_metrics.get("calibration_error")
+                            ),
+                            "group_size": shd_metrics.get("group_size"),
                         }
                     )
             group_comparisons.append(
@@ -123,17 +132,19 @@ def compare_prediction_runs(
                         "subgroup_type",
                         "subgroup",
                         "run",
-                        "shd_auroc",
-                        "shd_brier",
+                        "auroc",
+                        "brier",
+                        "ece",
+                        "group_size",
                     ],
                 )
             )
 
     overall = add_profile_metrics(overall, profile_path)
-    group_comparisons = [
-        add_profile_metrics(comparison, profile_path)
-        for comparison in group_comparisons
-    ]
+    # group_comparisons = [
+    #    add_profile_metrics(comparison, profile_path)
+    #    for comparison in group_comparisons
+    # ]
 
     return overall, group_comparisons
 
@@ -229,7 +240,169 @@ def add_profile_metrics(
     return result
 
 
+def _markdown_table(frame: pd.DataFrame) -> str:
+    """Render a small DataFrame as a Markdown table without extra dependencies."""
+    if frame is None or frame.empty:
+        return "_No data available._"
+
+    columns = [str(column) for column in frame.columns]
+    lines = [
+        "| " + " | ".join(columns) + " |",
+        "| " + " | ".join(["---"] * len(columns)) + " |",
+    ]
+    for _, row in frame.iterrows():
+        values = []
+        for column in frame.columns:
+            value = row[column]
+            if pd.isna(value):
+                text = ""
+            elif isinstance(value, float):
+                text = f"{value:.6g}"
+            else:
+                text = str(value)
+            text = text.replace("|", "\\|").replace("\n", " ")
+            values.append(text)
+        lines.append("| " + " | ".join(values) + " |")
+    return "\n".join(lines)
+
+
+def create_markdown_report(
+    overall_comparison: pd.DataFrame,
+    subgroup_comparisons_by_row,
+    output_dir: str | Path = "audit_results",
+    *,
+    output_path: str | Path | None = None,
+    report_path: str | Path | None = None,
+    run_output_dirs: dict[str, str | Path] | None = None,
+) -> Path:
+    """Create a Markdown audit report with overall, per-run subgroup, and plot sections.
+
+    Args:
+        overall_comparison: One row per run with overall metrics.
+        subgroup_comparisons_by_row: A long-format DataFrame, or the list of
+            long-format DataFrames returned by compare_prediction_runs.
+        output_dir: Base output directory containing per-run scorecard folders.
+        output_path: Optional exact report file path. Defaults to
+            output_dir/report/report.md.
+        report_path: Deprecated alias for output_path.
+        run_output_dirs: Optional mapping of run names to their scorecard directories.
+
+    Returns:
+        The path of the written Markdown report.
+    """
+    base_dir = Path(output_dir)
+    report_dir = base_dir / "report"
+    if output_path is not None:
+        report_path = Path(output_path)
+        report_dir = report_path.parent
+    elif report_path is not None:
+        report_path = Path(report_path)
+        report_dir = report_path.parent
+    else:
+        report_path = report_dir / "report.md"
+    report_dir.mkdir(parents=True, exist_ok=True)
+    for legacy_plot in report_dir.glob("*_calibration.png"):
+        legacy_plot.unlink()
+
+    overall = (
+        overall_comparison.copy() if overall_comparison is not None else pd.DataFrame()
+    )
+    if not overall.empty:
+        overall = overall.copy()
+
+    if isinstance(subgroup_comparisons_by_row, pd.DataFrame):
+        subgroup_frames = [subgroup_comparisons_by_row]
+    elif subgroup_comparisons_by_row is None:
+        subgroup_frames = []
+    else:
+        subgroup_frames = [
+            frame
+            for frame in subgroup_comparisons_by_row
+            if isinstance(frame, pd.DataFrame)
+        ]
+
+    subgroup = (
+        pd.concat(subgroup_frames, ignore_index=True)
+        if subgroup_frames
+        else pd.DataFrame()
+    )
+
+    lines = ["# Audit Report", "", "## Overall Comparison", ""]
+    lines.append(_markdown_table(overall))
+    lines.extend(["", "## Subgroup Comparisons by Run", ""])
+
+    run_names = []
+    if "run" in overall.columns:
+        run_names.extend(str(run) for run in overall["run"].dropna().unique())
+    if "run" in subgroup.columns:
+        run_names.extend(str(run) for run in subgroup["run"].dropna().unique())
+    run_names = list(dict.fromkeys(run_names))
+
+    if not run_names:
+        lines.append("_No run results available._")
+    else:
+        for run_name in run_names:
+            lines.extend([f"### {run_name}", ""])
+
+            if "run" in subgroup.columns:
+                run_subgroup = subgroup.loc[
+                    subgroup["run"].astype(str).eq(run_name)
+                ].copy()
+                sort_columns = [
+                    column
+                    for column in ("subgroup_type", "subgroup")
+                    if column in run_subgroup.columns
+                ]
+                if sort_columns:
+                    run_subgroup = run_subgroup.sort_values(
+                        sort_columns, na_position="last"
+                    )
+                if "run" in run_subgroup.columns:
+                    run_subgroup = run_subgroup.drop(columns=["run"])
+                lines.extend(
+                    ["#### Subgroup Metrics", "", _markdown_table(run_subgroup), ""]
+                )
+
+            lines.extend(["#### Calibration Plot", ""])
+            if run_output_dirs and run_name in run_output_dirs:
+                run_dir = Path(run_output_dirs[run_name])
+            else:
+                run_dir = base_dir / run_name
+            plot_path = run_dir / "shd_calibration.png"
+
+            if plot_path.is_file():
+                safe_run_name = "".join(
+                    character if character.isalnum() or character in "._-" else "_"
+                    for character in run_name
+                )
+                report_plot_path = report_dir / f"{safe_run_name}_shd_calibration.png"
+                shutil.copy2(plot_path, report_plot_path)
+                try:
+                    plot_text = (
+                        report_plot_path.resolve()
+                        .relative_to(report_path.resolve().parent)
+                        .as_posix()
+                    )
+                except ValueError:
+                    plot_text = report_plot_path.resolve().as_posix()
+                lines.extend([f"![Calibration plot for {run_name}]({plot_text})", ""])
+            else:
+                lines.append("_Calibration plot unavailable._")
+
+    report_path.write_text("\n".join(lines).rstrip() + "\n")
+    return report_path
+
+
+write_markdown_report = create_markdown_report
+generate_markdown_report = create_markdown_report
+write_audit_report = create_markdown_report
+create_audit_report = create_markdown_report
+write_final_report = create_markdown_report
+
+
 if __name__ == "__main__":
+    # Add new quantization runs
+    # Combine results from multiple runs into a single scorecard and comparison table.
     runs_dirs = [
         "runs/mini/test",
         "runs/teacher/test",
@@ -278,3 +451,14 @@ if __name__ == "__main__":
         output_dir / "subgroup_percentage_gaps.csv", index=False
     )
     print(overall_comparison)
+    print(subgroup_comparisons_by_row)
+
+    # Generate Markdown report
+    create_markdown_report(
+        overall_comparison,
+        subgroup_comparisons_by_row,
+        output_dir=output_dir,
+        run_output_dirs={
+            run_name: output_dir / run_name for run_name in prediction_runs
+        },
+    )

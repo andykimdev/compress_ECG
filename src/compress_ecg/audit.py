@@ -82,6 +82,38 @@ calculate_adaptive_ece = adaptive_calibration_error
 expected_calibration_error = adaptive_calibration_error
 
 
+def score_arrays(outputs: dict[str, np.ndarray], bins: int = 10) -> dict:
+    """Score prediction arrays by label, including adaptive-bin calibration error.
+
+    Args:
+        outputs: Arrays with labels, probabilities, and label_mask.
+        bins: Maximum number of equal-frequency calibration bins.
+
+    Returns:
+        One entry per label with observed and positive counts, AUROC, ECE,
+        calibration_error, and Brier score.
+    """
+    if bins <= 0:
+        raise ValueError("bins must be a positive integer")
+
+    basic = basic_metrics(outputs)
+    metrics = {}
+    for column, name in enumerate(LABEL_COLUMNS):
+        mask = outputs["label_mask"][:, column]
+        y = outputs["labels"][mask, column]
+        probabilities = outputs["probabilities"][mask, column]
+        calibration_error = _adaptive_calibration_error(y, probabilities, bins=bins)
+        metrics[name] = {
+            **basic[name],
+            "ece": calibration_error,
+            "calibration_error": calibration_error,
+        }
+    return metrics
+
+
+score_outputs = score_arrays
+
+
 def score_run(run: PredictionRun) -> pd.DataFrame:
     """
     Score one run overall.
@@ -93,21 +125,17 @@ def score_run(run: PredictionRun) -> pd.DataFrame:
         One row per label with AUROC, calibration error, and Brier score, each as a single
         value.
     """
-    label_metrics = basic_metrics(run.arrays)
+    label_metrics = score_arrays(run.arrays)
     rows = []
-    for column, name in enumerate(LABEL_COLUMNS):
-        mask = run.arrays["label_mask"][:, column]
-        y = run.arrays["labels"][mask, column]
-        probabilities = run.arrays["probabilities"][mask, column]
-        metric = label_metrics[name]
+    for name, metric in label_metrics.items():
         rows.append(
             {
                 "label": name,
                 "n_observed": metric["n_observed"],
                 "n_positive": metric["n_positive"],
                 "auroc": metric["auroc"],
-                "ece": _adaptive_calibration_error(y, probabilities),
-                "calibration_error": _adaptive_calibration_error(y, probabilities),
+                "ece": metric["ece"],
+                "calibration_error": metric["calibration_error"],
                 "brier": metric["brier"],
             }
         )
@@ -124,7 +152,59 @@ def score_groups(run: PredictionRun) -> pd.DataFrame:
     Returns:
         One row per group, with the same metrics as score_run plus the group's positive count.
     """
-    raise NotImplementedError("Role E: compute per-group metrics and the worst group")
+    rows = []
+    outputs = run.arrays
+
+    for subgroup_type in AUDIT_COLUMNS:
+        if subgroup_type == "age_at_ecg":
+            if subgroup_type not in run.metadata:
+                continue
+            age_values = pd.to_numeric(run.metadata[subgroup_type], errors="coerce")
+            valid = age_values.notna()
+            age_width = 10
+            band_names = sorted((age_values[valid] // age_width * age_width).unique())
+            partitions = []
+            for lower in band_names:
+                lower = int(lower)
+                partitions.append(
+                    (
+                        f"{lower}-{lower + age_width - 1}",
+                        run.metadata.loc[
+                            valid & (age_values // age_width * age_width == lower)
+                        ],
+                    )
+                )
+        else:
+            if subgroup_type not in run.metadata:
+                continue
+            partitions = list(run.metadata.groupby(subgroup_type))
+
+        for subgroup_name, partition in partitions:
+            group_mask = np.isin(outputs["row_id"], partition["row_id"])
+            group_outputs = {
+                name: value[group_mask]
+                for name, value in outputs.items()
+                if name != "label_columns"
+            }
+            metrics = score_arrays(group_outputs)
+
+            for label, metric in metrics.items():
+                rows.append(
+                    {
+                        "subgroup_type": subgroup_type,
+                        "subgroup": str(subgroup_name),
+                        "label": label,
+                        "n_observed": metric["n_observed"],
+                        "n_positive": metric["n_positive"],
+                        "auroc": metric["auroc"],
+                        "ece": metric["ece"],
+                        "calibration_error": metric["calibration_error"],
+                        "brier": metric["brier"],
+                        "group_size": int(group_mask.sum()),
+                    }
+                )
+
+    return pd.DataFrame(rows)
 
 
 def aggregate_age_group_metrics(run: PredictionRun, *, age_width: int = 10) -> dict:
@@ -166,8 +246,9 @@ def aggregate_age_group_metrics(run: PredictionRun, *, age_width: int = 10) -> d
             for name, value in outputs.items()
             if name != "label_columns"
         }
-        band_outputs["label_columns"] = outputs["label_columns"]
-        age_bands[band_name] = basic_metrics(band_outputs)
+        age_bands[band_name] = score_arrays(band_outputs)
+        for label_metrics in age_bands[band_name].values():
+            label_metrics["group_size"] = int(band_mask.sum())
 
     return age_bands
 
@@ -262,9 +343,10 @@ def write_scorecard(runs_root: str | Path, output_dir: str | Path):
                 for output_name, output_val in outputs.items()
                 if output_name != "label_columns"
             }
-            group_outputs["label_columns"] = outputs["label_columns"]
 
-            metrics = basic_metrics(group_outputs)
+            metrics = score_arrays(group_outputs)
+            for label_metrics in metrics.values():
+                label_metrics["group_size"] = int(group_mask.sum())
             partition_metrics[group_name] = metrics
         group_metrics[col] = partition_metrics
         subgroup_summary[col] = summarize_subgroup_gap(partition_metrics)
