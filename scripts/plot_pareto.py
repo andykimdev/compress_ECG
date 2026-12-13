@@ -32,13 +32,37 @@ LABELS = {
     "student_int8_post": "Student INT8 PTQ",
 }
 MARKERS = {"cpu": "o", "gpu": "^"}
+TIMED_STUDENT_SEED = 42
+MIN_FINAL_AUDIT_GROUP_SIZE = 100
+
+
+def final_audit_runs(table: pd.DataFrame) -> pd.DataFrame:
+    """Select the predictions that match the timed models from run_final_audit.py."""
+    if table.empty or not table["split"].eq("val").all():
+        raise ValueError("The audit tables must contain only Validation rows")
+    table = table.loc[table["calibration"].eq("none")].copy()
+    model_names = table["model"].str.lower().replace({"echonext-mini": "mini"})
+    table["run"] = (model_names + "_" + table["precision"]).map(deployment_model) + "_val"
+    student = model_names.eq("student")
+    matched = table.loc[(student & table["seed"].eq(TIMED_STUDENT_SEED)) | (~student & table["seed"].isna())]
+    missing = sorted(set(table["run"]) - set(matched["run"]))
+    if missing:
+        raise ValueError(f"No audit rows for the timed checkpoint in {', '.join(missing)}")
+    return matched
 
 
 def validation_scores(overall: pd.DataFrame, groups: pd.DataFrame) -> pd.DataFrame:
+    score_columns = ["run", "auroc", "ece"]
+    if "split" in overall.columns and "split" in groups.columns:
+        overall = final_audit_runs(overall)
+        groups = final_audit_runs(groups)
+        # The final audit reports worst groups among groups with at least 100 ECGs.
+        groups = groups.loc[groups["group_size"].ge(MIN_FINAL_AUDIT_GROUP_SIZE)]
+        score_columns.append("seed")
     for frame in (overall, groups):
         if frame.empty or not frame["run"].astype(str).str.endswith("_val").all():
             raise ValueError("The audit tables must contain only Validation runs ending in _val")
-    scores = overall[["run", "auroc", "ece"]].copy()
+    scores = overall[score_columns].copy()
     scores["model"] = scores["run"].str.removesuffix("_val").map(deployment_model)
     groups = groups[["run", "subgroup_type", "subgroup", "group_size", "auroc"]].copy()
     groups["auroc"] = pd.to_numeric(groups["auroc"], errors="raise")
@@ -94,7 +118,10 @@ def draw(points, destination, *, batch_size, cpu_threads):
     models = points["model"].unique()
     colors = dict(zip(models, cycle(plt.get_cmap("tab10").colors)))
     fig, axes = plt.subplots(3, 2, figsize=(12, 10), layout="constrained")
-    fig.suptitle(f"SHD Validation trade-offs | batch {batch_size} | CPU {cpu_threads} threads", fontsize=15)
+    title = f"SHD Validation trade-offs | batch {batch_size} | CPU {cpu_threads} threads"
+    if "seed" in points and points["seed"].notna().any():
+        title += f" | Student seed {TIMED_STUDENT_SEED}"
+    fig.suptitle(title, fontsize=15)
     for row, (metric, (ylabel, _)) in enumerate(QUALITY.items()):
         for col, (resource, (xlabel, _)) in enumerate(RESOURCES.items()):
             ax = axes[row, col]

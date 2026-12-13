@@ -44,3 +44,30 @@ def test_pareto_uses_lowest_defined_group_and_cost_direction(load_script):
     assert points["pareto_ece_vs_usd_per_million_ecgs"].tolist() == [False, True]
     with pytest.raises(ValueError, match="only Validation"):
         script.validation_scores(overall.assign(run=["student_test", "teacher_val"]), groups)
+
+
+def test_final_lab_files_produce_costs_and_pareto_for_all_audited_models(load_script, tmp_path):
+    cost = load_script("cost_per_million")
+    plot = load_script("plot_pareto")
+    results = Path(__file__).resolve().parents[1] / "results"
+    output = tmp_path / "cost.csv"
+    cost.main([
+        "--cpu", str(results / "profiling/cpu_benchmark_final.csv"),
+        str(results / "profiling/cpu_benchmark_teacher.csv"),
+        "--gpu", str(results / "baselines/mini_speed_gpu.json"),
+        str(results / "teacher/final_speed_gpu.json"), str(results / "student/final_speed_gpu.json"),
+        "--output", str(output),
+    ])
+    costs = pd.read_csv(output)
+    assert costs["device"].value_counts().to_dict() == {"cpu": 66, "gpu": 24}
+    scores = plot.validation_scores(pd.read_csv(results / "audit/val/overall.csv"),
+                                    pd.read_csv(results / "audit/val/groups.csv"))
+    points, omitted = plot.chart_points(scores, costs, batch_size=1, cpu_threads=4)
+    assert omitted == ["mini_fp16", "student_fp32_onnx", "teacher_bf16"]
+    assert len(points) == 9
+    assert points["model"].nunique() == 5
+    assert scores["seed"].dropna().tolist() == [42, 42, 42]
+    assert points["worst_group_size"].ge(100).all()
+    int8 = points.loc[points["model"].eq("student_int8_post")].iloc[0]
+    assert int8["auroc"] == pytest.approx(0.8322)
+    assert int8["pareto_auroc_vs_usd_per_million_ecgs"]

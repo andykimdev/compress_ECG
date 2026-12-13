@@ -4,6 +4,7 @@ _ALIASES = {
     "mini": "mini_fp32",
     "teacher": "teacher_fp32",
     "student": "student_fp32",
+    "student_int8": "student_int8_post",
     "student_int8_onnx": "student_int8_post",
 }
 

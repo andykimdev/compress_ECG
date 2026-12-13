@@ -79,14 +79,12 @@ def cost_table(timings: pd.DataFrame, rates: dict) -> pd.DataFrame:
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--cpu", type=Path, help="Consolidated CPU CSV from benchmark_cpu.py")
+    parser.add_argument("--cpu", nargs="+", type=Path, help="CPU timing CSVs from benchmark_cpu.py")
     parser.add_argument("--gpu", nargs="+", type=Path, help="One timing JSON per GPU model family")
     parser.add_argument("--rates", type=Path, default=DEFAULT_RATES)
     parser.add_argument("--output", type=Path, default=Path("results/deployment/cost_per_million.csv"))
     args = parser.parse_args(argv)
-    timings = []
-    if args.cpu:
-        timings.append(cpu_timings(args.cpu))
+    timings = [cpu_timings(path) for path in (args.cpu or [])]
     if args.gpu:
         timings.append(gpu_timings(args.gpu))
     if not timings:
