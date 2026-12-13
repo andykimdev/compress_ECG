@@ -1,7 +1,7 @@
 model,weight_bytes,how_measured
 teacher_fp32,361539504,sum of tensor bytes in the state_dict of checkpoints/teacher/runs/soup6_lr1e-05_hlr0.0001_do0.5_tab_ema0.999_ev4_byshd/best.pt
 mini_fp32,4201632,sum of parameter and buffer bytes of baseline.load_mini()
-student_fp32,423352,sum of parameter and buffer bytes of the final Student seed 42 from student.load_student
+student_fp32,423352,sum of parameter and buffer bytes of checkpoints/student/final/student_hlw0.25_s42/best_student.pt
 student_fp16,211820,the same Student after .half()
 student_fp32_onnx,415084,sum of initializer bytes in checkpoints/quantized/student_hlw0.25_s42/student_fp32.onnx
 student_int8_onnx,106638,sum of initializer bytes in checkpoints/quantized/student_hlw0.25_s42/student_int8.onnx

@@ -176,6 +176,10 @@ python scripts/run_significance.py --split test
 python scripts/run_significance.py --seed-groups
 python scripts/run_significance.py --int8-draws runs
 python scripts/summarize_timing_sessions.py --cpu results/profiling/sessions/cpu_*.csv --gpu results/profiling/sessions/gpu_*.json
+python scripts/weight_bytes.py \
+  --teacher-checkpoint checkpoints/teacher/runs/soup6_lr1e-05_hlr0.0001_do0.5_tab_ema0.999_ev4_byshd/best.pt \
+  --student-checkpoint checkpoints/student/final/student_hlw0.25_s42/best_student.pt \
+  --quantized-dir checkpoints/quantized/student_hlw0.25_s42
 ```
 
 The final Student is retrained with `python scripts/run_student.py --config configs/student_final.json --seed 42`,
