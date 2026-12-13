@@ -2,6 +2,8 @@
 
 ONNX Runtime FP32 was fastest at batch 1 and batch 64. TorchInductor was fastest at batch 8. The large batch-64 gap came mainly from how PyTorch ran convolutions on this Mac. When we disabled that convolution implementation in a follow-up check, normal PyTorch ran at about the same speed as ONNX Runtime.
 
+![Average time for each runtime at 1, 8, and 64 ECGs on the Apple M2 CPU.](speed_summary.png)
+
 ## Warmed inference timings
 
 Each cell shows **mean / p95 milliseconds per batch**. P95 is the time that about 95% of the measured runs finished within. Speedups compare mean time with eager PyTorch, the baseline at the same batch size. [Full timing CSV](comparison.csv)

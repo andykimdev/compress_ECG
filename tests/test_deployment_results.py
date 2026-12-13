@@ -51,13 +51,13 @@ def test_final_lab_files_produce_costs_and_pareto_for_all_audited_models(load_sc
     plot = load_script("plot_pareto")
     results = Path(__file__).resolve().parents[1] / "results"
     output = tmp_path / "cost.csv"
-    cost.main([
+    timing_args = [
         "--cpu", str(results / "profiling/cpu_benchmark_final.csv"),
         str(results / "profiling/cpu_benchmark_teacher.csv"),
         "--gpu", str(results / "baselines/mini_speed_gpu.json"),
         str(results / "teacher/final_speed_gpu.json"), str(results / "student/final_speed_gpu.json"),
-        "--output", str(output),
-    ])
+    ]
+    cost.main([*timing_args, "--output", str(output)])
     costs = pd.read_csv(output)
     assert costs["device"].value_counts().to_dict() == {"cpu": 66, "gpu": 24}
     scores = plot.validation_scores(pd.read_csv(results / "audit/val/overall.csv"),
@@ -71,3 +71,14 @@ def test_final_lab_files_produce_costs_and_pareto_for_all_audited_models(load_sc
     int8 = points.loc[points["model"].eq("student_int8_post")].iloc[0]
     assert int8["auroc"] == pytest.approx(0.8322)
     assert int8["pareto_auroc_vs_usd_per_million_ecgs"]
+
+    cost.main([*timing_args, "--summary", "--output", str(output)])
+    summary = pd.read_csv(output)
+    assert len(summary) == 10
+    assert summary["batch_size"].eq(1).all()
+    assert summary.loc[summary["device"].eq("cpu"), "cpu_threads"].eq(4).all()
+    cheapest = summary.loc[summary["usd_per_million_ecgs"].idxmin()]
+    assert (cheapest["model"], cheapest["device"]) == ("student_fp32_onnx", "cpu")
+    summary_points, omitted = plot.chart_points(scores, summary, batch_size=1, cpu_threads=4)
+    assert omitted == ["student_fp32_onnx"]
+    pd.testing.assert_frame_equal(summary_points.reset_index(drop=True), points.reset_index(drop=True))

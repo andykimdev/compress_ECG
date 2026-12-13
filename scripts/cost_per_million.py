@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from compress_ecg.deployments import deployment_model
+from compress_ecg.deployments import MODEL_LABELS, deployment_model
 
 DEFAULT_RATES = Path(__file__).resolve().parents[1] / "configs/inference_prices.json"
 CONFIG = ["model", "device", "backend", "batch_size", "cpu_threads"]
@@ -82,6 +82,8 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--cpu", nargs="+", type=Path, help="CPU timing CSVs from benchmark_cpu.py")
     parser.add_argument("--gpu", nargs="+", type=Path, help="One timing JSON per GPU model family")
     parser.add_argument("--rates", type=Path, default=DEFAULT_RATES)
+    parser.add_argument("--summary", action="store_true",
+                        help="Keep batch 1 with four CPU threads, the audited models, and Student FP32 ONNX")
     parser.add_argument("--output", type=Path, default=Path("results/deployment/cost_per_million.csv"))
     args = parser.parse_args(argv)
     timings = [cpu_timings(path) for path in (args.cpu or [])]
@@ -90,6 +92,12 @@ def main(argv: list[str] | None = None) -> None:
     if not timings:
         parser.error("supply --cpu, --gpu, or both")
     table = cost_table(pd.concat(timings, ignore_index=True), json.loads(args.rates.read_text()))
+    if args.summary:
+        at_four_threads = table["device"].eq("cpu") & table["cpu_threads"].eq(4)
+        table = table.loc[table["batch_size"].eq(1) & table["model"].isin(MODEL_LABELS)
+                          & (at_four_threads | table["device"].eq("gpu"))]
+        if table.empty:
+            parser.error("--summary requires batch 1 measurements for the selected models")
     args.output.parent.mkdir(parents=True, exist_ok=True)
     table.to_csv(args.output, index=False)
     print(f"Wrote {len(table)} timing configurations to {args.output}")

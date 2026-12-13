@@ -13,7 +13,7 @@ matplotlib.use("Agg")
 from matplotlib import pyplot as plt
 from matplotlib.lines import Line2D
 
-from compress_ecg.deployments import deployment_model
+from compress_ecg.deployments import MODEL_LABELS, deployment_model
 
 QUALITY = {
     "auroc": ("Overall SHD AUROC ↑", True),
@@ -23,13 +23,6 @@ QUALITY = {
 RESOURCES = {
     "ecgs_per_second": ("Throughput (ECGs/s) ↑", True),
     "usd_per_million_ecgs": ("Compute cost (USD / million ECGs) ↓", False),
-}
-LABELS = {
-    "mini_fp32": "EchoNext-Mini FP32",
-    "teacher_fp32": "Teacher FP32",
-    "student_fp32": "Student FP32",
-    "student_fp16": "Student FP16",
-    "student_int8_post": "Student INT8 PTQ",
 }
 MARKERS = {"cpu": "o", "gpu": "^"}
 TIMED_STUDENT_SEED = 42
@@ -133,7 +126,7 @@ def draw(points, destination, *, batch_size, cpu_threads):
                            linewidths=1.6, s=70, zorder=3)
             ax.set(xscale="log", xlabel=xlabel, ylabel=ylabel)
             ax.grid(True, alpha=.3)
-    legend = [Line2D([], [], ls="", marker="o", color=colors[model], label=LABELS.get(model, model))
+    legend = [Line2D([], [], ls="", marker="o", color=colors[model], label=MODEL_LABELS.get(model, model))
               for model in models]
     legend.extend(Line2D([], [], ls="", marker=marker, color="#444", label=device.upper())
                   for device, marker in MARKERS.items() if device in points["device"].values)
