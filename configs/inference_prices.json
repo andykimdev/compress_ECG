@@ -1,0 +1,14 @@
+{
+  "cpu": {
+    "usd_per_hour": 0.125,
+    "offering": "DigitalOcean regular CPU-Optimized Droplet, 4 dedicated vCPUs and 8 GiB, published hourly rate",
+    "source_url": "https://www.digitalocean.com/pricing/droplets",
+    "checked_on": "2026-12-13"
+  },
+  "gpu": {
+    "usd_per_hour": 1.80,
+    "offering": "Nebius on-demand NVIDIA RTX PRO 6000, one GPU with 24 vCPUs and 218 GB RAM",
+    "source_url": "https://nebius.com/prices",
+    "checked_on": "2026-12-13"
+  }
+}
