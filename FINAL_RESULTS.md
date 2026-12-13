@@ -21,7 +21,7 @@ on Dec 13, after every choice was frozen.
 |---|---|---|---|---|---|---|---|---|
 | Teacher | 85.15 | 85.78 | 2.98 | 1.14 | 15.03 | 77.22 (age 90 to 99) | 90.08 | n/a |
 | EchoNext-Mini | 81.48 | 81.97 | 1.42 | 1.14 | 16.90 | 75.17 (age 90 to 99) | 88.91 | n/a |
-| Final Student, FP32 | 83.17 | 84.00 | 3.37 | 1.04 | 16.00 | 77.52 (age 80 to 89) | 89.74 | n/a |
+| Final Student, FP32 | 83.17 | 84.00 | 3.37 | 1.04 | 16.00 | 77.52 (age 80 to 89) | 89.74 | 0.00 |
 | Final Student, FP16 | 83.17 | 84.00 | 3.36 | 1.02 | 16.00 | 77.51 (age 80 to 89) | 89.75 | 0.04 |
 | Final Student, INT8 | 83.05 | 83.89 | 4.08 | 1.28 | 16.15 | 77.47 (age 80 to 89) | 90.48 | 3.34 |
 
@@ -60,7 +60,8 @@ million ECGs in the table above, and the Pareto chart of quality against speed a
 - **Sensitivity:** The share of heart disease patients flagged, at each model's Validation cutoff
   that flags 90% of them.
 - **Flip rate:** The share of patients whose flag differs from the FP32 Student's flag at the same
-  cutoff.
+  cutoff. It measures what compression changes, so it is 0 for the FP32 Student by definition and
+  does not apply to the Teacher or EchoNext-Mini, which are not compressed versions of it.
 - **CPU times:** 4 pinned threads of the lab server's AMD EPYC 9654, on synthetic ECGs. INT8 runs
   in ONNX Runtime.
 - **GPU times:** The lab server's NVIDIA RTX PRO 6000. INT8 runs only on CPU here.
