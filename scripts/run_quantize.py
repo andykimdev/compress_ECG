@@ -19,6 +19,8 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--runs-root", default="runs", help="Use runs in Phase 2")
     parser.add_argument("--device", default="cpu", help="cpu, cuda or mps")
     parser.add_argument("--with-test", action="store_true", help="Also score Test, in Phase 2 only")
+    parser.add_argument("--calibration-seed", type=int, default=42,
+                        help="Seed of the draw of training ECGs that calibrates INT8")
     args = parser.parse_args(argv)
 
     source = load_student(args.student, device=args.device) if args.student else load_mini(device=args.device)
@@ -31,6 +33,7 @@ def main(argv: list[str] | None = None) -> None:
             copy.deepcopy(source),
             train,
             output_dir=args.output_dir,
+            seed=args.calibration_seed,
         ),
         "student_int8_qat": lambda: train_int8_quant_aware(
             copy.deepcopy(source), train, val, args.output_dir, device=args.device,
@@ -48,7 +51,8 @@ def main(argv: list[str] | None = None) -> None:
             continue
         for dataset in datasets:
             device = "cpu" if name in cpu_only else args.device
-            print(write_run(model, name, dataset, runs_root=args.runs_root, device=device))
+            extra = {"calibration_seed": args.calibration_seed} if name == "student_int8_post" else {}
+            print(write_run(model, name, dataset, runs_root=args.runs_root, device=device, **extra))
 
 
 if __name__ == "__main__":
