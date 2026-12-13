@@ -60,8 +60,8 @@ gantt
     T10 Run the CPU speed benchmark :t10, 2026-12-10, 2026-12-13
     T12 Build the side by side demo :t12, 2026-12-10, 2026-12-13
     section Sanjay
-    T05 Write sensitivity and flip rate :t05, 2026-12-10, 2026-12-12
-    T06 Write recalibration :t06, 2026-12-10, 2026-12-12
+    T05 Write sensitivity and flip rate (done) :done, t05, 2026-12-10, 2026-12-12
+    T06 Write recalibration (done) :done, t06, 2026-12-10, 2026-12-12
     section Shaurya
     T08 Try inference speedups :t08, 2026-12-10, 2026-12-13
     T13 Build the Pareto chart :t13, 2026-12-10, 2026-12-14
@@ -159,12 +159,12 @@ due Fri Dec 18.
 
 ### Sanjay
 
-- [ ] **T05 Write sensitivity and flip rate**, due Fri Dec 11. Write two small functions: the share of sick patients flagged at one cutoff, and the share of patients whose flag changes after compression.
+- [x] **T05 Write sensitivity and flip rate**, due Fri Dec 11. Write two small functions: the share of sick patients flagged at one cutoff, and the share of patients whose flag changes after compression.
   - **Done when:** Tests pass and Jason can call them from score_groups.
   - **Waits for:** Nothing, start now
   - **Runs on:** Your machine
   - **Start from:** `src/compress_ecg/audit.py`
-- [ ] **T06 Write recalibration**, due Fri Dec 11. Fill in recalibrate with temperature scaling and a prior-shift correction, fit on Validation only.
+- [x] **T06 Write recalibration**, due Fri Dec 11. Fill in recalibrate with temperature scaling and a prior-shift correction, fit on Validation only.
   - **Done when:** Tests pass.
   - **Waits for:** Nothing, start now
   - **Runs on:** Your machine

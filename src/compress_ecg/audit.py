@@ -6,7 +6,7 @@ Purpose:
 - Report overall and per patient group results as single values.
 
 Special Notes:
-- Owner: Role E. Every function here is still to be written.
+- Owner: Role E.
 - Inputs are only saved runs, from predictions.load_run, so no model or GPU is needed.
 - Only the aggregate tables and figures written here may be committed.
 """
@@ -14,15 +14,59 @@ Special Notes:
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from scipy.optimize import minimize
+from scipy.special import expit
 from sklearn.metrics import roc_auc_score, roc_curve
 
 from .data import AUDIT_COLUMNS, LABEL_COLUMNS, SHD_INDEX
 from .predictions import PredictionRun, basic_metrics, load_run
+
+
+def _flags(probabilities: np.ndarray, threshold: float) -> np.ndarray:
+    """Flag one probability per patient at or above the cutoff."""
+    if not 0 <= threshold <= 1:
+        raise ValueError("threshold must be between 0 and 1")
+    probabilities = np.asarray(probabilities)
+    if probabilities.ndim != 1 or not np.all((probabilities >= 0) & (probabilities <= 1)):
+        raise ValueError("expected a 1D array of probabilities between 0 and 1")
+    return probabilities >= threshold
+
+
+def sensitivity(
+    labels: np.ndarray, probabilities: np.ndarray, threshold: float
+) -> float | None:
+    """Return the fraction of observed positives flagged, or None if there are none.
+
+    Pass one label column with label_mask applied to both arrays. A probability
+    equal to the threshold counts as flagged.
+    """
+    flags = _flags(probabilities, threshold)
+    labels = np.asarray(labels)
+    if labels.shape != flags.shape or not np.all((labels == 0) | (labels == 1)):
+        raise ValueError("expected one binary label per probability")
+    positive = labels == 1
+    return float(flags[positive].mean()) if positive.any() else None
+
+
+def flip_rate(
+    original_probs: np.ndarray, compressed_probs: np.ndarray, threshold: float
+) -> float | None:
+    """Return the fraction changing flag in either direction, or None for an empty group.
+
+    Align both runs by row_id before passing one label's probabilities in the
+    same patient order. Both runs flag probabilities at or above the threshold.
+    """
+    original = _flags(original_probs, threshold)
+    compressed = _flags(compressed_probs, threshold)
+    if original.shape != compressed.shape:
+        raise ValueError("original and compressed probabilities must have the same shape")
+    return float((original != compressed).mean()) if original.size else None
 
 
 def _adaptive_calibration_error(
@@ -294,20 +338,69 @@ def summarize_subgroup_gap(partition_metrics: dict) -> dict:
     }
 
 
+def _fit_calibration(logits: np.ndarray, labels: np.ndarray) -> tuple[float, float]:
+    """Fit inverse temperature and a log-odds offset by binary cross-entropy."""
+    if not np.isfinite(logits).all() or not np.isin(labels, [0, 1]).all():
+        raise ValueError("Expected finite logits and binary observed labels")
+    if np.unique(labels).size < 2:
+        # No finite intercept can match an all-positive or all-negative sample.
+        return 1.0, 0.0
+
+    def objective(params):
+        scale, offset = params
+        z = scale * logits + offset
+        loss = np.mean(np.logaddexp(0, z) - labels * z)
+        residual = expit(z) - labels
+        return loss, np.array([(residual * logits).mean(), residual.mean()])
+
+    # A positive scale preserves ranking. Bound it for separable data and
+    # keep it at one when constant scores only identify an intercept.
+    bounds = (1.0, 1.0) if np.ptp(logits) == 0 else (0.01, 100.0)
+    result = minimize(
+        objective, (1.0, 0.0), jac=True, method="L-BFGS-B",
+        bounds=[bounds, (None, None)], options={"gtol": 1e-9},
+    )
+    if not result.success:
+        raise RuntimeError(f"Calibration fit failed: {result.message}")
+    return tuple(result.x)
+
+
 def recalibrate(
     validation_run: PredictionRun, test_run: PredictionRun
 ) -> PredictionRun:
     """
-    Fit a calibration correction on Validation and apply it to Test.
+    Fit logit / temperature + offset per label on Validation and apply to Test.
+
+    The fitted offset matches mean predicted risk to observed Validation
+    prevalence. Labels without both classes retain their original scores.
 
     Args:
         validation_run: The run used to fit the correction.
         test_run: The run that receives it, unchanged in every other way.
 
     Returns:
-        The Test run with corrected logits and probabilities.
+        A new Test run with corrected logits and probabilities. The saved
+        metrics still describe the original run. Use score_run to rescore.
     """
-    raise NotImplementedError("Role E: fit on Validation only, then apply to Test")
+    if validation_run.manifest.get("split") != "val" or test_run.manifest.get("split") != "test":
+        raise ValueError("Expected val and test runs, in that order")
+    if validation_run.manifest.get("model") != test_run.manifest.get("model"):
+        raise ValueError("Validation and Test must come from the same model")
+
+    val = validation_run.arrays
+    corrected = test_run.arrays["logits"].astype(float, copy=True)
+    if corrected.shape[1] != val["logits"].shape[1]:
+        raise ValueError("Validation and Test must have the same number of labels")
+    for column in range(corrected.shape[1]):
+        observed = val["label_mask"][:, column]
+        scale, offset = _fit_calibration(
+            val["logits"][observed, column].astype(float),
+            val["labels"][observed, column],
+        )
+        corrected[:, column] = scale * corrected[:, column] + offset
+
+    arrays = {**test_run.arrays, "logits": corrected, "probabilities": expit(corrected)}
+    return replace(test_run, arrays=arrays)
 
 
 def write_scorecard(runs_root: str | Path, output_dir: str | Path):
