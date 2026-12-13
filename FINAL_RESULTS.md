@@ -54,7 +54,7 @@ tested in the claims table instead, where the same bias makes the test more caut
 | Final Student, ONNX INT8 | 104,436 | 0.11 MB | 0.53 (0.52 to 0.68) | 0.33 (0.32 to 0.33) | n/a | n/a | Pending |
 
 CPU and GPU numbers are the median of 3 sessions, with the lowest and highest in brackets. The first four rows run in
-PyTorch. The two ONNX rows run in ONNX Runtime, so compare INT8 with ONNX FP32. ONNX FP32 is the
+PyTorch. The two ONNX rows run in ONNX Runtime on CPU only, so they have no GPU times. Compare INT8 with ONNX FP32. ONNX FP32 is the
 same model as the FP32 Student, checked against it on sample inputs within 0.001 when exported,
 so it has no separate quality row.
 
