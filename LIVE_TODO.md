@@ -29,7 +29,7 @@ the revised proposal. **All computation is due Sunday, Dec 13.** The final repor
 |---|---|---|---|
 | Andy | 6 | 0 | Nothing left |
 | Jason | 5 | 0 | Nothing left |
-| Robert | 0 | 2 | T10 Run the CPU speed benchmark, Sat Dec 12 |
+| Robert | 1 | 1 | T12 Build the side by side demo, Sat Dec 12 |
 | Sanjay | 2 | 0 | Nothing left |
 | Shaurya | 0 | 3 | T08 Try inference speedups, Sat Dec 12 |
 | Everyone | 0 | 1 | T19 Write the final report, Fri Dec 18 |
@@ -57,7 +57,7 @@ gantt
     T15 Run the audit (done) :done, t15, 2026-12-12, 2026-12-13
     T17 Make the calibration plots (done) :done, t17, 2026-12-12, 2026-12-14
     section Robert
-    T10 Run the CPU speed benchmark :t10, 2026-12-10, 2026-12-13
+    T10 Run the CPU speed benchmark (done) :done, t10, 2026-12-10, 2026-12-13
     T12 Build the side by side demo :t12, 2026-12-10, 2026-12-13
     section Sanjay
     T05 Write sensitivity and flip rate (done) :done, t05, 2026-12-10, 2026-12-12
@@ -146,7 +146,7 @@ due Fri Dec 18.
 
 ### Robert
 
-- [ ] **T10 Run the CPU speed benchmark**, due Sat Dec 12. Write one script that times every model on synthetic ECGs at batch sizes 1, 8, 64, 256 and 1, 2, 4 threads, recording speed, memory, and file size. Run it on the final models.
+- [x] **T10 Run the CPU speed benchmark**, due Sat Dec 12. Write one script that times every model on synthetic ECGs at batch sizes 1, 8, 64, 256 and 1, 2, 4 threads, recording speed, memory, and file size. Run it on the final models.
   - **Done when:** One results file covers every model from one CPU.
   - **Waits for:** Script now. Andy runs the final timing after T01 and T02.
   - **Runs on:** Write it on your machine. Andy runs the final timing on the lab server CPU with pinned threads
