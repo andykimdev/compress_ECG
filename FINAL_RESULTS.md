@@ -37,11 +37,6 @@ Every column except Validation AUROC is on Test.
 | Final Student, FP16 | 104,436 | 0.28 MB | 7.54 | 1.84 | 3.56 | 0.0097 | Pending |
 | Final Student, INT8 | 104,436 | 0.21 MB | 0.56 | 0.33 | n/a | n/a | Pending |
 
-## Inference speedups and Pareto chart
-
-*Shaurya adds this section: the speedups tried with their before and after profiles, the cost per
-million ECGs in the table above, and the Pareto chart of quality against speed and cost.*
-
 ## How to read the tables
 
 - **Scale:** AUROC, calibration error, Brier score, sensitivity, and flip rate are times 100.
