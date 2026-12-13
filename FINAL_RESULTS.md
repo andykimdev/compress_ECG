@@ -1,117 +1,185 @@
 # Final results
 
-This page collects the final numbers for every model in one place. Each number links back to the
-file that holds it, under [`results/`](results).
+This page collects the final numbers for every model, with a 95% interval on each quality number,
+a test behind each claim, and the repeats behind each speed number. Every number links back to
+the file that holds it, under [`results/`](results).
 
-## Models
+## Models and runs
 
-- **Teacher:** ECG-FM fine-tuned on EchoNext, with 90.4M parameters.
-- **EchoNext-Mini:** The released small baseline, with 1.05M parameters.
-- **Final Student:** EchoNext-Mini's design at width 5, trained to copy the Teacher with a label
-  weight of 0.25. It has 0.10M parameters and was trained with seeds 42 to 47.
-- **Final Student, FP16 and INT8:** The final Student stored in 16 bits, and in 8 bits after
-  training with ONNX Runtime.
+| Model | What it is | Runs behind each number |
+|---|---|---|
+| Teacher | ECG-FM fine-tuned on EchoNext, 90.4M parameters | 1 model, the average of 6 fine-tuning runs |
+| EchoNext-Mini | The released small baseline, 1.05M parameters | 1 released model |
+| Final Student, FP32 | EchoNext-Mini's design at width 5, trained to copy the Teacher with a label weight of 0.25, 0.10M parameters | 6 seeds (42 to 47) |
+| Final Student, FP16 | The final Student stored in 16 bits | 6 seeds |
+| Final Student, INT8 | The final Student in 8 bits after training, with ONNX Runtime | 6 seeds, each from one draw of 512 training ECGs |
 
-## Quality
+Student quality numbers are the mean over the 6 seeds. Scores are for the overall heart disease
+output (SHD). Validation has 4,626 ECGs with 1,990 SHD cases. Test has 5,442 ECGs with 2,318 SHD
+cases and was scored once, on Dec 13, after every choice was frozen.
 
-Scores are for the overall heart disease output (SHD). Test has 5,442 ECGs and was scored once,
-on Dec 13, after every choice was frozen.
+## Accuracy
 
-| Model | Validation AUROC | Test AUROC | Calibration error | Calibration error after recalibration | Brier score | AUROC, age 80 to 89 | AUROC, age 90 to 99 | Sensitivity at 90% cutoff | Flip rate vs FP32 Student |
-|---|---|---|---|---|---|---|---|---|---|
-| Teacher | 85.15 | 85.78 | 2.98 | 1.14 | 15.03 | 79.79 | 77.22 | 90.08 | n/a |
-| EchoNext-Mini | 81.48 | 81.97 | 1.42 | 1.14 | 16.90 | 75.78 | 75.17 | 88.91 | n/a |
-| Final Student, FP32 | 83.17 | 84.00 | 3.37 | 1.04 | 16.00 | 77.52 | 78.54 | 89.74 | 0.00 |
-| Final Student, FP16 | 83.17 | 84.00 | 3.36 | 1.02 | 16.00 | 77.52 | 78.53 | 89.75 | 0.04 |
-| Final Student, INT8 | 83.05 | 83.89 | 4.08 | 1.28 | 16.15 | 77.47 | 78.89 | 90.48 | 3.34 |
+| Model | Validation AUROC | Test AUROC | Test AUROC, age 80 to 89 | Test AUROC, age 90 to 99 |
+|---|---|---|---|---|
+| Teacher | 85.15 (84.04 to 86.23) | 85.78 (84.74 to 86.75) | 79.79 (76.41 to 83.03) | 77.22 (69.01 to 84.66) |
+| EchoNext-Mini | 81.48 (80.24 to 82.66) | 81.97 (80.87 to 83.09) | 75.78 (72.10 to 79.30) | 75.17 (67.16 to 82.54) |
+| Final Student, FP32 | 83.17 (82.05 to 84.27) | 84.00 (82.95 to 84.99) | 77.52 (74.02 to 80.81) | 78.54 (70.63 to 85.58) |
+| Final Student, FP16 | 83.17 (82.05 to 84.27) | 84.00 (82.95 to 84.99) | 77.52 (74.01 to 80.81) | 78.53 (70.62 to 85.58) |
+| Final Student, INT8 | 83.05 (81.94 to 84.16) | 83.89 (82.85 to 84.88) | 77.47 (73.99 to 80.74) | 78.89 (71.33 to 85.75) |
 
-Every column except Validation AUROC is on Test.
+## Calibration and decisions on Test
+
+| Model | Calibration error | Calibration error after recalibration | Brier score | Sensitivity at 90% cutoff | Flip rate vs FP32 Student |
+|---|---|---|---|---|---|
+| Teacher | 2.98 | 1.14 | 15.03 (14.41 to 15.65) | 90.08 (88.84 to 91.22) | n/a |
+| EchoNext-Mini | 1.42 | 1.14 | 16.90 (16.36 to 17.44) | 88.91 (87.57 to 90.16) | n/a |
+| Final Student, FP32 | 3.37 | 1.04 | 16.00 (15.42 to 16.59) | 89.74 (88.61 to 90.80) | 0.00 |
+| Final Student, FP16 | 3.36 | 1.02 | 16.00 (15.42 to 16.59) | 89.75 (88.60 to 90.80) | 0.04 (0.02 to 0.06) |
+| Final Student, INT8 | 4.08 | 1.28 | 16.15 (15.56 to 16.75) | 90.48 (89.35 to 91.49) | 3.34 (3.09 to 3.60) |
+
+Calibration error has no interval because its bootstrap interval is biased upward. The error
+cannot go below zero, so resampling noise only adds to it. Differences in calibration error are
+tested in the claims table instead, where the same bias makes the test more cautious.
 
 ## Cost
 
 | Model | Parameters | Weight size | CPU ms per ECG, batch 1 | CPU ms per ECG, batch 8 | GPU ms per ECG, batch 1 | GPU ms per ECG, batch 256 | Cost per million ECGs |
 |---|---|---|---|---|---|---|---|
-| Teacher | 90,383,340 | 361.5 MB | 215.11 | 215.05 | 5.48 | 1.19 | Pending |
-| EchoNext-Mini | 1,046,080 | 4.20 MB | 3.29 | 1.08 | 2.12 | 0.0083 | Pending |
-| Final Student, FP32 | 104,436 | 0.42 MB | 1.60 | 0.55 | 1.83 | 0.0076 | Pending |
-| Final Student, FP16 | 104,436 | 0.21 MB | 7.54 | 1.84 | 3.56 | 0.0097 | Pending |
-| Final Student, ONNX FP32 | 104,436 | 0.42 MB | 0.51 | 0.16 | n/a | n/a | Pending |
-| Final Student, ONNX INT8 | 104,436 | 0.11 MB | 0.56 | 0.33 | n/a | n/a | Pending |
+| Teacher | 90,383,340 | 361.5 MB | 219.78 (217.45 to 220.59) | 212.66 (211.15 to 218.94) | 5.48 | 1.19 | Pending |
+| EchoNext-Mini | 1,046,080 | 4.20 MB | 4.21 (3.36 to 4.26) | 1.11 (1.10 to 1.12) | 2.12 | 0.0083 | Pending |
+| Final Student, FP32 | 104,436 | 0.42 MB | 1.61 (1.61 to 1.80) | 0.60 (0.56 to 0.61) | 1.83 | 0.0076 | Pending |
+| Final Student, FP16 | 104,436 | 0.21 MB | 7.53 (7.53 to 7.55) | 1.86 (1.85 to 2.00) | 3.56 | 0.0097 | Pending |
+| Final Student, ONNX FP32 | 104,436 | 0.42 MB | 0.33 (0.32 to 0.35) | 0.16 (0.16 to 0.19) | n/a | n/a | Pending |
+| Final Student, ONNX INT8 | 104,436 | 0.11 MB | 0.53 (0.52 to 0.68) | 0.33 (0.32 to 0.33) | n/a | n/a | Pending |
 
-The first four rows run in PyTorch. The two ONNX rows run in ONNX Runtime, so compare INT8 with
-ONNX FP32, not with the PyTorch rows. ONNX FP32 is the same model as the FP32 Student, checked
-against it on sample inputs within 0.001 when exported, so it has no separate quality row.
+CPU numbers are the median of 3 sessions, with the lowest and highest in brackets. GPU numbers
+are from one session on the RTX PRO 6000. A second session of the Teacher and the Student on the
+same GPU model agreed within 3% (see the reproducibility table). The first four rows run in
+PyTorch. The two ONNX rows run in ONNX Runtime, so compare INT8 with ONNX FP32. ONNX FP32 is the
+same model as the FP32 Student, checked against it on sample inputs within 0.001 when exported,
+so it has no separate quality row.
+
+## Claims and their tests
+
+Model comparisons on Test are paired: each of 2,000 redraws of the patients scores every model on
+the same patients. A Student difference is the mean over its 6 seeds. The seed column counts the
+seeds where the difference has the stated sign, with a sign test.
+
+| Claim | Difference (95% interval) | p-value | Seeds | Supported |
+|---|---|---|---|---|
+| The Student scores below the Teacher | -1.78 (-2.22 to -1.33) | below 0.001 | 6 of 6, p = 0.03 | Yes |
+| The Student is within 2 points of the Teacher | -1.78 (-2.22 to -1.33) | n/a | n/a | Not shown. The interval reaches past -2 |
+| The Student scores above EchoNext-Mini | +2.03 (+1.50 to +2.55) | below 0.001 | 6 of 6, p = 0.03 | Yes |
+| The Teacher scores above EchoNext-Mini | +3.81 (+3.08 to +4.51) | below 0.001 | n/a | Yes |
+| FP16 keeps the Student's AUROC | 0.00 (-0.001 to +0.001) | 0.59 | 3 of 6 each way | Yes |
+| INT8 lowers the Student's AUROC slightly | -0.11 (-0.19 to -0.03) | 0.002 | 5 of 6, p = 0.22 | Yes, by about 0.1 point |
+| INT8 worsens calibration error | +0.70 (+0.24 to +1.03) | 0.006 | 6 of 6, p = 0.03 | Yes |
+| INT8 flags more SHD patients at the same cutoff | +0.74 (+0.52 to +0.97) | below 0.001 | 6 of 6, p = 0.03 | Yes |
+| The Student is less calibrated than the Teacher | +0.39 (-0.25 to +1.07) | 0.18 | 5 of 6, p = 0.22 | No |
+| The Student has a higher Brier score than the Teacher | +0.97 (+0.70 to +1.24) | below 0.001 | 6 of 6, p = 0.03 | Yes |
+| Recalibration lowers the Student's calibration error | -2.34 (-2.60 to -0.90) | below 0.001 | 6 of 6, p = 0.03 | Yes |
+| Recalibration lowers the Teacher's calibration error | -1.84 (-2.17 to -0.42) | 0.009 | n/a | Yes |
+| Recalibration lowers EchoNext-Mini's calibration error | -0.28 (-0.70 to +0.33) | 0.41 | n/a | No |
+| Age 80 to 89, the Student scores below the Teacher | -2.28 (-3.99 to -0.66) | 0.003 | 6 of 6, p = 0.03 | Yes |
+| Age 80 to 89, the Student scores above EchoNext-Mini | +1.73 (+0.02 to +3.43) | 0.044 | 6 of 6, p = 0.03 | Yes, barely |
+| Age 90 to 99, the Student differs from the Teacher | +1.32 (-2.53 to +5.35) | 0.47 | 6 of 6 above | No |
+| Age 90 to 99, the Student differs from EchoNext-Mini | +3.36 (-0.99 to +7.64) | 0.12 | 6 of 6 above | No |
+
+Training choices were compared on Validation, between groups of 6 seeds, with Welch's t-test.
+
+| Claim | Mean and spread of each group | Difference | p-value | Supported |
+|---|---|---|---|---|
+| The final Student reproduces on a second machine | Lab GPU 83.31 (SD 0.34), class VM 83.17 (SD 0.17) | +0.14 | 0.41 | Yes, no difference found |
+| Label weight 0.25 beats 0.5, same machine | 83.31 (SD 0.34) vs 83.04 (SD 0.20) | +0.26 | 0.14 | No |
+| Distillation beats labels only, label weight 0.25 | 83.31 (SD 0.34) vs 82.62 (SD 0.23) | +0.69 | 0.003 | Yes |
+| Distillation beats labels only, label weight 0.5 | 83.04 (SD 0.20) vs 82.62 (SD 0.23) | +0.43 | 0.007 | Yes |
+
+Speed claims use the 3 CPU sessions. A claim holds when the two models' session ranges do not
+overlap, so every session agrees on the order. The ratio is median over median, with the lowest
+and highest ratio across sessions.
+
+| Claim | Batch 1 | Batch 8 | Supported |
+|---|---|---|---|
+| The Student runs faster than the Teacher on CPU | 136 times (121 to 137) | 354 times (344 to 390) | Yes |
+| The Student runs faster than EchoNext-Mini on CPU | 2.6 times (1.9 to 2.7) | 1.9 times (1.8 to 2.0) | Yes |
+| ONNX INT8 runs slower than ONNX FP32 on CPU | 1.6 times (1.5 to 2.1) | 2.0 times (1.7 to 2.0) | Yes |
+| FP16 runs slower than FP32 on CPU | 4.7 times (4.2 to 4.7) | 3.1 times (3.0 to 3.6) | Yes |
+| The Student runs faster than the Teacher on the RTX PRO 6000 | 3.0 to 3.1 times in 2 sessions | 157 to 160 times at batch 256 in 2 sessions | Yes |
+| The Student runs faster than EchoNext-Mini on the RTX PRO 6000 | 1.16 times in 1 session | 1.09 times at batch 256 in 1 session | Pending the third RTX session |
+
+## Reproducibility
+
+| What was repeated | Repeats | Result |
+|---|---|---|
+| Final Student training | 6 seeds on the class VM, then the same 6 seeds retrained on the lab GPU | Validation means 83.17 and 83.31, not distinguishable (p = 0.41) |
+| INT8 calibration draw | 3 draws of 512 training ECGs for each of the 6 seeds | Validation AUROC moved by 0.08 to 0.20 points within a seed. The draw means were 83.03, 83.03, and 83.05 |
+| CPU timing | 3 sessions on the same 4 pinned cores | Highest to lowest within 15% for every row except two with one slow session: ONNX INT8 at batch 1 (30%) and EchoNext-Mini at batch 1 (22%). The medians shown are not moved by one slow session |
+| GPU timing on the RTX PRO 6000 | 2 sessions for the Teacher and the Student, on Nov 23 and Dec 10 | Within 3% at batch 1 and 256 |
+| GPU timing on an A100 | 3 sessions | Within 6% for every row except the FP32 Student at batch 256 (21%, one slow session). This is a different GPU model, so it is a cross-check only, not a table value |
+
+A third RTX PRO 6000 session for every model, including EchoNext-Mini, is queued for when a card
+is free of other jobs. The table's GPU columns will gain session ranges then.
 
 ## How to read the tables
 
 - **Scale:** AUROC, calibration error, Brier score, sensitivity, and flip rate are times 100.
+- **Intervals:** 95% intervals from 2,000 redraws of the patients, in brackets after each value.
 - **Direction:** Lower is better for calibration error, Brier score, flip rate, and every time
   column. Higher is better for AUROC and sensitivity.
-- **Seeds:** Student quality rows are the mean of 6 seeds. The Teacher and EchoNext-Mini are one
-  model each. Speed uses seed 42, since speed does not depend on the trained weights.
 - **Validation AUROC:** The Teacher's settings and the Student's label weight and best epoch were
   chosen on Validation, and EchoNext-Mini's were not. Validation therefore favors the Teacher and
   the Student. Test has no such bias.
-- **Weight size:** The bytes of the weights and buffers, at each model's stored precision. Saved
-  files are a little larger because they also hold settings.
-- **AUROC:** The chance that the model scores a random patient with heart disease above a random
-  patient without it.
+- **Age groups:** The two oldest groups, with 682 and 164 Test ECGs. Each model's lowest-scoring
+  group with at least 100 ECGs is one of these two. `groups.csv` lists every group.
 - **Calibration error:** The average gap between predicted risk and the observed rate, over 10
   bins with equal patient counts.
 - **Recalibration:** A scale and an offset on each output, fit on Validation and applied to Test.
   It keeps the ranking, so AUROC does not change.
-- **Age 80 to 89 and 90 to 99:** The two oldest age groups. Each model's lowest-scoring group
-  with at least 100 ECGs is one of these two. They have 682 and 164 Test ECGs. The same two groups are shown for every model so
-  the rows compare directly. `groups.csv` lists every group.
-- **Sensitivity:** The share of heart disease patients flagged. The Teacher, EchoNext-Mini, and
-  FP32 Student each use their own Validation cutoff that flags 90% of them. FP16 and INT8 reuse the
+- **Sensitivity:** The share of SHD patients flagged. The Teacher, EchoNext-Mini, and FP32
+  Student each use their own Validation cutoff that flags 90% of them. FP16 and INT8 reuse the
   FP32 Student's cutoff, so their sensitivity shows what compression alone changes.
-- **Flip rate:** The share of patients whose flag differs from the FP32 Student's flag at the same
-  cutoff. It measures what compression changes, so it is 0 for the FP32 Student by definition and
-  does not apply to the Teacher or EchoNext-Mini, which are not compressed versions of it.
-- **CPU times:** 4 pinned threads of the lab server's AMD EPYC 9654, on synthetic ECGs. Each
-  number is the mean of 30 timed calls after 5 warm-up calls, except the Teacher, which used 10 and
-  2 because it is slow on CPU.
+- **Flip rate:** The share of patients whose flag differs from the FP32 Student's flag at the
+  same cutoff. It is 0 for the FP32 Student by definition and does not apply to the Teacher or
+  EchoNext-Mini, which are not compressed versions of it.
+- **Weight size:** The bytes of the weights and buffers, at each model's stored precision.
+- **CPU times:** 4 pinned threads of the lab server's AMD EPYC 9654, on synthetic ECGs, 30 timed
+  calls after 5 warm-up calls, except the Teacher, with 10 and 2 because it is slow on CPU.
 - **GPU times:** The lab server's NVIDIA RTX PRO 6000, 50 timed calls after 10 warm-up calls, on
-  batches of Validation ECGs. Speed does not depend on what the ECG shows, so CPU and GPU inputs
-  differ without affecting the times. The ONNX rows run only on CPU here.
-
-## How sure these numbers are
-
-Test was scored once, and the audit reports single values with no interval. These estimates show
-how large a difference must be before it means something.
-
-| Quantity | Typical noise | What it means for the tables |
-|---|---|---|
-| Test AUROC of one model | About 0.6 points (one standard error) | Without a paired comparison, gaps between models under about 1.6 points are not distinguishable from noise |
-| Student seed to seed spread on Test | 0.11 points (standard deviation of 6 seeds) | The Student rows are stable across training runs |
-| AUROC in the age 80 to 89 group | About 1.7 points | Group differences under about 5 points are not distinguishable |
-| AUROC in the age 90 to 99 group | About 3.8 points | Group differences under about 10 points are not distinguishable |
-| Sensitivity | About 0.6 points | Sensitivity differences under about 1.7 points are not distinguishable |
-
-- **Teacher vs Student and Student vs EchoNext-Mini:** The Test gaps are 1.78 and 2.03 points.
-  On Validation, the paired gap for every seed excluded zero in both comparisons
-  ([`results/student/final_gaps/`](results/student/final_gaps)).
-- **Within 2 points of the Teacher:** The Test gap is 1.78. On Validation the paired intervals ran
-  from 1.21 to 2.84 points, so whether the true gap is under 2 is not settled.
-- **FP16 and INT8:** FP16 matches FP32 to two decimals. INT8 is lower than FP32 in 11 of 12
-  seed and split pairs, by 0.11 points on average on Test, which is small but consistent.
-- **Calibration error:** It has no interval here, so differences of a few tenths of a point, such
-  as 1.04 and 1.14, should not be ranked.
-
-The AUROC standard errors use the Hanley and McNeil formula with the Test group sizes. The
-sensitivity standard error uses the binomial formula with 2,318 SHD patients.
+  batches of Validation ECGs. Speed does not depend on what the ECG shows.
 
 ## Where each number comes from
 
-- **Validation quality:** [`results/audit/val/summary.csv`](results/audit/val/summary.csv)
-- **Test quality:** [`results/audit/test/summary.csv`](results/audit/test/summary.csv)
-- **Age groups:** [`results/audit/test/groups.csv`](results/audit/test/groups.csv)
-- **Weight sizes:** [`results/profiling/weight_bytes.csv`](results/profiling/weight_bytes.csv)
-- **CPU times:** [`results/profiling/cpu_benchmark_final.csv`](results/profiling/cpu_benchmark_final.csv)
-  and [`results/profiling/cpu_benchmark_teacher.csv`](results/profiling/cpu_benchmark_teacher.csv)
+- **Accuracy, calibration, and decisions:** [`results/significance/test/estimates.csv`](results/significance/test/estimates.csv)
+  and [`results/significance/val/estimates.csv`](results/significance/val/estimates.csv)
+- **Calibration error values:** [`results/audit/test/summary.csv`](results/audit/test/summary.csv)
+- **Paired claims:** [`results/significance/test/comparisons.csv`](results/significance/test/comparisons.csv)
+  and [`results/significance/test/seed_sign_tests.csv`](results/significance/test/seed_sign_tests.csv)
+- **Seed group claims:** [`results/significance/seed_groups.csv`](results/significance/seed_groups.csv),
+  from the seed folders in [`results/student/`](results/student)
+- **INT8 calibration draws:** [`results/significance/int8_calibration_draws.csv`](results/significance/int8_calibration_draws.csv)
+- **CPU times:** [`results/profiling/timing_sessions.csv`](results/profiling/timing_sessions.csv),
+  from the session files in [`results/profiling/sessions/`](results/profiling/sessions)
 - **GPU times:** [`results/teacher/final_speed_gpu.json`](results/teacher/final_speed_gpu.json),
   [`results/baselines/mini_speed_gpu.json`](results/baselines/mini_speed_gpu.json), and
-  [`results/student/final_speed_gpu.json`](results/student/final_speed_gpu.json)
+  [`results/student/final_speed_gpu.json`](results/student/final_speed_gpu.json), with the earlier
+  RTX sessions in [`results/teacher/teacher_speed_gpu2.json`](results/teacher/teacher_speed_gpu2.json)
+  and [`results/student/student_speed_gpu2.json`](results/student/student_speed_gpu2.json)
+- **Weight sizes:** [`results/profiling/weight_bytes.csv`](results/profiling/weight_bytes.csv)
 
-The [final audit README](results/audit/README.md) explains how the audit was run.
+## How to reproduce
+
+Each command runs on the lab server from the repository root, after the final models are scored
+into `runs/` by `scripts/run_student.py`, `scripts/run_quantize.py`, `scripts/run_teacher.py`, and
+`scripts/run_baseline.py`.
+
+```bash
+python scripts/run_final_audit.py --split test
+python scripts/run_significance.py --split test
+python scripts/run_significance.py --seed-groups
+python scripts/run_significance.py --int8-draws runs
+python scripts/summarize_timing_sessions.py --cpu results/profiling/sessions/cpu_*.csv --gpu results/profiling/sessions/gpu_*.json
+```
+
+The final Student is retrained with `python scripts/run_student.py --config configs/student_final.json --seed 42`,
+for seeds 42 to 47.
