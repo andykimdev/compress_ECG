@@ -133,7 +133,7 @@ def profile_onnx_model(path, name, batch_sizes, threads, warmup, repeats):
     return pd.DataFrame(rows)
 
 
-def main():
+def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
 
     parser.add_argument("--smoke-test", action="store_true")
@@ -160,7 +160,7 @@ def main():
         default=Path("results/profiling/cpu_benchmark.csv"),
     )
 
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     if args.include_fp16 and args.student is None:
         parser.error("--include-fp16 requires --student")
