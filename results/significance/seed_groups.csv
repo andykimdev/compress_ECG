@@ -1,5 +1,5 @@
 question,first,second,mean_a,sd_a,n_a,mean_b,sd_b,n_b,difference,p_value
-Same settings on two machines,"Student 0.25, lab GPU retrain","Student 0.25, class VM",0.83305,0.00335,6,0.8317,0.0017,6,0.00135,0.4058
-"Label weight 0.25 vs 0.5, one machine","Student 0.25, lab GPU retrain","Student 0.5, lab GPU",0.83305,0.00335,6,0.83044,0.00202,6,0.00261,0.13904
-"Distillation vs labels only, one machine","Student 0.25, lab GPU retrain","Student labels only, lab GPU",0.83305,0.00335,6,0.82619,0.00234,6,0.00686,0.00265
-"Distillation vs labels only, one machine","Student 0.5, lab GPU","Student labels only, lab GPU",0.83044,0.00202,6,0.82619,0.00234,6,0.00425,0.00741
+Same settings on two GPU models,"Student 0.25, RTX PRO 6000 retrain","Student 0.25, NVIDIA L4",0.83305,0.00335,6,0.8317,0.0017,6,0.00135,0.4058
+Label weight 0.25 vs 0.5,"Student 0.25, RTX PRO 6000 retrain","Student 0.5, A100 and RTX PRO 6000",0.83305,0.00335,6,0.83044,0.00202,6,0.00261,0.13904
+"Distillation vs labels only, label weight 0.25","Student 0.25, RTX PRO 6000 retrain","Student labels only, A100 and RTX PRO 6000",0.83305,0.00335,6,0.82619,0.00234,6,0.00686,0.00265
+"Distillation vs labels only, label weight 0.5","Student 0.5, A100 and RTX PRO 6000","Student labels only, A100 and RTX PRO 6000",0.83044,0.00202,6,0.82619,0.00234,6,0.00425,0.00741

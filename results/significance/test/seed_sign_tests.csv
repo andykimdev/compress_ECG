@@ -3,14 +3,26 @@ auroc,Student fp32 none,Teacher fp32 none,"[-0.01684, -0.01806, -0.01772, -0.016
 auroc,Student fp32 none,EchoNext-Mini fp32 none,"[0.02125, 0.02003, 0.02036, 0.02158, 0.02002, 0.01849]",0,6,0.03125
 auroc,Student fp16 none,Student fp32 none,"[-0.0, 1e-05, -0.0, 1e-05, -0.0, 1e-05]",3,3,1.0
 auroc,Student int8 none,Student fp32 none,"[-0.00148, -0.00131, -0.00126, -0.00132, -0.00172, 0.0003]",5,1,0.21875
-brier,Student fp32 none,Teacher fp32 none,"[0.00896, 0.01047, 0.00851, 0.00966, 0.00914, 0.01158]",0,6,0.03125
-ece,Student fp32 none,Teacher fp32 none,"[0.00016, 0.01427, -0.01237, 0.0076, 7e-05, 0.01372]",1,5,0.21875
-ece,Student int8 none,Student fp32 none,"[0.00224, 0.00829, 0.01974, 0.00817, 0.0023, 0.00137]",0,6,0.03125
-sensitivity,Student int8 none,Student fp32 none,"[0.0082, 0.01337, 0.00992, 0.00173, 0.00259, 0.00863]",0,6,0.03125
 auroc age 80 to 89,Student fp32 none,Teacher fp32 none,"[-0.01714, -0.02322, -0.02534, -0.02743, -0.01808, -0.02545]",6,0,0.03125
 auroc age 80 to 89,Student fp32 none,EchoNext-Mini fp32 none,"[0.02296, 0.01688, 0.01476, 0.01267, 0.02202, 0.01466]",0,6,0.03125
+auroc age 80 to 89,Student fp16 none,Student fp32 none,"[2e-05, -1e-05, -4e-05, -3e-05, -4e-05, 0.0]",4,2,0.6875
+auroc age 80 to 89,Student int8 none,Student fp32 none,"[-0.001, 0.00145, -0.00146, -0.00128, -0.0019, 0.00162]",4,2,0.6875
 auroc age 90 to 99,Student fp32 none,Teacher fp32 none,"[0.01844, 0.0115, 0.00258, 0.01269, 0.00714, 0.02697]",0,6,0.03125
 auroc age 90 to 99,Student fp32 none,EchoNext-Mini fp32 none,"[0.03887, 0.03193, 0.023, 0.03312, 0.02756, 0.04739]",0,6,0.03125
+auroc age 90 to 99,Student fp16 none,Student fp32 none,"[0.0002, -0.0002, 0.0, -0.0001, 0.0, -0.0002]",3,1,0.625
+auroc age 90 to 99,Student int8 none,Student fp32 none,"[0.00456, 0.00516, 0.00694, 0.00456, -0.00218, 0.00188]",1,5,0.21875
+brier,Student fp32 none,Teacher fp32 none,"[0.00896, 0.01047, 0.00851, 0.00966, 0.00914, 0.01158]",0,6,0.03125
+brier,Student fp32 none,EchoNext-Mini fp32 none,"[-0.00977, -0.00825, -0.01022, -0.00906, -0.00959, -0.00715]",6,0,0.03125
+brier,Student fp16 none,Student fp32 none,"[-1e-05, 0.0, 0.0, -1e-05, 1e-05, -3e-05]",3,3,1.0
+brier,Student int8 none,Student fp32 none,"[0.00081, 0.00328, 0.00282, 0.00159, 0.00086, -0.0005]",1,5,0.21875
+ece,Student fp32 none,Teacher fp32 none,"[0.00016, 0.01427, -0.01237, 0.0076, 7e-05, 0.01372]",1,5,0.21875
+ece,Student fp32 none,EchoNext-Mini fp32 none,"[0.01575, 0.02986, 0.00322, 0.0232, 0.01566, 0.02931]",0,6,0.03125
+ece,Student fp16 none,Student fp32 none,"[-5e-05, 2e-05, -0.00037, -0.00018, -3e-05, -0.00016]",5,1,0.21875
+ece,Student int8 none,Student fp32 none,"[0.00224, 0.00829, 0.01974, 0.00817, 0.0023, 0.00137]",0,6,0.03125
+sensitivity,Student fp32 none,Teacher fp32 none,"[-0.00647, -0.00302, 0.00173, 0.00129, -0.00906, -0.00475]",4,2,0.6875
+sensitivity,Student fp32 none,EchoNext-Mini fp32 none,"[0.00518, 0.00863, 0.01337, 0.01294, 0.00259, 0.0069]",0,6,0.03125
+sensitivity,Student fp16 none,Student fp32 none,"[0.00086, 0.0, 0.0, -0.00043, 0.0, 0.0]",1,1,1.0
+sensitivity,Student int8 none,Student fp32 none,"[0.0082, 0.01337, 0.00992, 0.00173, 0.00259, 0.00863]",0,6,0.03125
 ece,Student fp32 recalibrated,Student fp32 none,"[-0.02229, -0.03061, -0.00694, -0.02694, -0.02156, -0.03191]",6,0,0.03125
 ece,Student fp16 recalibrated,Student fp16 none,"[-0.02226, -0.03063, -0.00657, -0.02676, -0.02206, -0.03213]",6,0,0.03125
 ece,Student int8 recalibrated,Student int8 none,"[-0.02258, -0.03457, -0.02708, -0.03088, -0.01977, -0.03299]",6,0,0.03125

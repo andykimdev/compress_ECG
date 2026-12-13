@@ -20,6 +20,8 @@ cases and was scored once, on Dec 13, after every choice was frozen.
 
 ## Accuracy
 
+![AUROC of each model on Validation, Test, and the two oldest age groups](results/figures/accuracy.png)
+
 | Model | Validation AUROC | Test AUROC | Test AUROC, age 80 to 89 | Test AUROC, age 90 to 99 |
 |---|---|---|---|---|
 | Teacher | 85.15 (84.04 to 86.23) | 85.78 (84.74 to 86.75) | 79.79 (76.41 to 83.03) | 77.22 (69.01 to 84.66) |
@@ -29,6 +31,8 @@ cases and was scored once, on Dec 13, after every choice was frozen.
 | Final Student, INT8 | 83.05 (81.94 to 84.16) | 83.89 (82.85 to 84.88) | 77.47 (73.99 to 80.74) | 78.89 (71.33 to 85.75) |
 
 ## Calibration and decisions on Test
+
+![Calibration error, recalibration, Brier score, sensitivity, and flip rate on Test](results/figures/calibration.png)
 
 | Model | Calibration error | Calibration error after recalibration | Brier score | Sensitivity at 90% cutoff | Flip rate vs FP32 Student |
 |---|---|---|---|---|---|
@@ -43,6 +47,8 @@ cannot go below zero, so resampling noise only adds to it. Differences in calibr
 tested in the claims table instead, where the same bias makes the test more cautious.
 
 ## Cost
+
+![Weight size and time per ECG of each model](results/figures/cost.png)
 
 | Model | Parameters | Weight size | CPU ms per ECG, batch 1 | CPU ms per ECG, batch 8 | GPU ms per ECG, batch 1 | GPU ms per ECG, batch 256 | Cost per million ECGs |
 |---|---|---|---|---|---|---|---|
@@ -85,11 +91,13 @@ seeds where the difference has the stated sign, with a sign test.
 | Age 90 to 99, the Student differs from EchoNext-Mini | +3.36 (-0.99 to +7.64) | 0.12 | 6 of 6 above | No |
 
 Training choices were compared on Validation, between groups of 6 seeds, with Welch's t-test.
+The label weight 0.25 group here trained on RTX PRO 6000 GPUs. The 0.5 and labels only groups
+trained on A100 and RTX PRO 6000 GPUs.
 
 | Claim | Mean and spread of each group | Difference | p-value | Supported |
 |---|---|---|---|---|
-| The final Student reproduces on a second machine | Lab GPU 83.31 (SD 0.34), class VM 83.17 (SD 0.17) | +0.14 | 0.41 | Yes, no difference found |
-| Label weight 0.25 beats 0.5, same machine | 83.31 (SD 0.34) vs 83.04 (SD 0.20) | +0.26 | 0.14 | No |
+| The final Student reproduces on a second GPU model | RTX PRO 6000 83.31 (SD 0.34), L4 83.17 (SD 0.17) | +0.14 | 0.41 | Yes, no difference found |
+| Label weight 0.25 beats 0.5 | 83.31 (SD 0.34) vs 83.04 (SD 0.20) | +0.26 | 0.14 | No |
 | Distillation beats labels only, label weight 0.25 | 83.31 (SD 0.34) vs 82.62 (SD 0.23) | +0.69 | 0.003 | Yes |
 | Distillation beats labels only, label weight 0.5 | 83.04 (SD 0.20) vs 82.62 (SD 0.23) | +0.43 | 0.007 | Yes |
 
@@ -110,15 +118,18 @@ and highest ratio across sessions.
 
 | What was repeated | Repeats | Result |
 |---|---|---|
-| Final Student training | 6 seeds on the class VM, then the same 6 seeds retrained on the lab GPU | Validation means 83.17 and 83.31, not distinguishable (p = 0.41) |
+| Final Student training | 6 seeds on an NVIDIA L4, then the same 6 seeds retrained on an RTX PRO 6000 | Validation means 83.17 and 83.31, not distinguishable (p = 0.41) |
 | INT8 calibration draw | 3 draws of 512 training ECGs for each of the 6 seeds | Validation AUROC moved by 0.08 to 0.20 points within a seed. The draw means were 83.03, 83.03, and 83.05 |
 | CPU timing | 3 sessions on the same 4 pinned cores | Highest to lowest within 15% for every row except two with one slow session: ONNX INT8 at batch 1 (30%) and EchoNext-Mini at batch 1 (22%). The medians shown are not moved by one slow session |
-| GPU timing on the RTX PRO 6000 | 3 sessions on GPU 2 on Dec 13, plus one earlier session on another RTX PRO 6000 on Dec 10 | The 3 sessions spread by at most about 2% in every row, and their medians are within 1.3% of Dec 10 |
-| GPU timing on a second, empty RTX PRO 6000 | 3 sessions on GPU 4 on Dec 13, at the same time as the GPU 2 sessions | Medians within 2.6% of GPU 2 in every row, so the two runs did not slow each other |
+| GPU timing on the RTX PRO 6000 | 3 sessions on one card on Dec 13, plus one earlier session on another RTX PRO 6000 on Dec 10 | The 3 sessions spread by at most about 2% in every row, and their medians are within 1.3% of Dec 10 |
+| GPU timing on a second, empty RTX PRO 6000 | 3 sessions on the second card on Dec 13, at the same time as the first | Medians within 2.6% of the first card in every row, so the two runs did not slow each other |
 | GPU timing on an A100 | 3 sessions | Within 6% for every row except the FP32 Student at batch 256 (21%, one slow session). This is a different GPU model, so it is a cross-check only, not a table value |
 
 ## How to read the tables
 
+- **Stars on the figures:** Each row against the FP32 Student on the same patients. *** is p below
+  0.001, ** below 0.01, * below 0.05, and ns is not significant. A star does not say the
+  difference is large, and the p-values are not corrected for the number of tests.
 - **Scale:** AUROC, calibration error, Brier score, sensitivity, and flip rate are times 100.
 - **Intervals:** 95% intervals from 2,000 redraws of the patients, in brackets after each value.
 - **Direction:** Lower is better for calibration error, Brier score, flip rate, and every time
@@ -139,9 +150,9 @@ and highest ratio across sessions.
   same cutoff. It is 0 for the FP32 Student by definition and does not apply to the Teacher or
   EchoNext-Mini, which are not compressed versions of it.
 - **Weight size:** The bytes of the weights and buffers, at each model's stored precision.
-- **CPU times:** 4 pinned threads of the lab server's AMD EPYC 9654, on synthetic ECGs, 30 timed
+- **CPU times:** 4 pinned threads of an AMD EPYC 9654, on synthetic ECGs, 30 timed
   calls after 5 warm-up calls, except the Teacher, with 10 and 2 because it is slow on CPU.
-- **GPU times:** The lab server's NVIDIA RTX PRO 6000 (GPU 2), 50 timed calls after 10 warm-up
+- **GPU times:** An NVIDIA RTX PRO 6000, 50 timed calls after 10 warm-up
   calls, on batches of Validation ECGs. Speed does not depend on what the ECG shows.
 
 ## Where each number comes from
@@ -158,7 +169,7 @@ and highest ratio across sessions.
   from the `cpu_*` session files in [`results/profiling/sessions/`](results/profiling/sessions)
 - **GPU times:** [`results/profiling/timing_sessions.csv`](results/profiling/timing_sessions.csv),
   from the `gpu_rtx_g2_*` session files in [`results/profiling/sessions/`](results/profiling/sessions),
-  with the GPU 4 check in the `gpu_rtx_g4_*` files.
+  with the second-card check in the `gpu_rtx_g4_*` files.
   The Dec 10 session is in [`results/student/final_speed_gpu.json`](results/student/final_speed_gpu.json),
   [`results/teacher/final_speed_gpu.json`](results/teacher/final_speed_gpu.json), and
   [`results/baselines/mini_speed_gpu.json`](results/baselines/mini_speed_gpu.json)
@@ -166,7 +177,7 @@ and highest ratio across sessions.
 
 ## How to reproduce
 
-Each command runs on the lab server from the repository root, after the final models are scored
+Run each command from the repository root, after the final models are scored
 into `runs/` by `scripts/run_student.py`, `scripts/run_quantize.py`, `scripts/run_teacher.py`, and
 `scripts/run_baseline.py`.
 
@@ -180,6 +191,7 @@ python scripts/weight_bytes.py \
   --teacher-checkpoint checkpoints/teacher/runs/soup6_lr1e-05_hlr0.0001_do0.5_tab_ema0.999_ev4_byshd/best.pt \
   --student-checkpoint checkpoints/student/final/student_hlw0.25_s42/best_student.pt \
   --quantized-dir checkpoints/quantized/student_hlw0.25_s42
+python scripts/plot_final_results.py
 ```
 
 The final Student is retrained with `python scripts/run_student.py --config configs/student_final.json --seed 42`,

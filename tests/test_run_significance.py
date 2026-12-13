@@ -65,6 +65,23 @@ def test_test_split_gives_every_row_an_interval_and_every_comparison_a_p_value(s
     assert set(signs["first"].str.split().str[0]) == {"Student"}
 
 
+@pytest.mark.parametrize("split", ["val", "test"])
+def test_every_metric_compares_each_model_with_the_fp32_student(script, runs_root, tmp_path, split):
+    script.main(["--split", split, "--runs-root", str(runs_root), "--output-dir", str(tmp_path / "out"), "--draws", "20"])
+
+    table = pd.read_csv(tmp_path / "out" / split / "comparisons.csv")
+    compared = {(row.metric, row.first, row.second) for row in table.itertuples()}
+    metrics = ["auroc", "auroc age 80 to 89", "auroc age 90 to 99", "brier", "ece", "sensitivity"]
+    reference = "Student fp32 none"
+    expected = {
+        (metric, first, second) for metric in metrics for first, second in [
+            (reference, "Teacher fp32 none"), (reference, "EchoNext-Mini fp32 none"),
+            ("Student fp16 none", reference), ("Student int8 none", reference),
+        ]
+    }
+    assert expected <= compared
+
+
 def test_validation_split_skips_recalibration(script, runs_root, tmp_path):
     script.main(["--split", "val", "--runs-root", str(runs_root), "--output-dir", str(tmp_path / "out"), "--draws", "20"])
 
@@ -86,7 +103,7 @@ def test_seed_groups_are_compared_with_welch_tests(script, tmp_path):
 
     table = pd.read_csv(tmp_path / "out" / "seed_groups.csv")
     assert len(table) == len(script.SEED_COMPARISONS)
-    row = table[table["question"] == "Same settings on two machines"].iloc[0]
+    row = table[table["question"] == "Same settings on two GPU models"].iloc[0]
     assert row["difference"] == pytest.approx(0.832 - 0.831)
 
 

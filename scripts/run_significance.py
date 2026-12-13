@@ -32,20 +32,14 @@ from compress_ecg.significance import bootstrap, patient_draws, sign_test, summa
 AUDIT = Path(__file__).with_name("run_final_audit.py")
 GROUPS = {"age 80 to 89": (80, 89), "age 90 to 99": (90, 99)}
 # Comparisons are first minus second, on rows named (model, precision, calibration).
-COMPARISONS = [
-    ("auroc", ("Student", "fp32", "none"), ("Teacher", "fp32", "none")),
-    ("auroc", ("Student", "fp32", "none"), ("EchoNext-Mini", "fp32", "none")),
-    ("auroc", ("Teacher", "fp32", "none"), ("EchoNext-Mini", "fp32", "none")),
-    ("auroc", ("Student", "fp16", "none"), ("Student", "fp32", "none")),
-    ("auroc", ("Student", "int8", "none"), ("Student", "fp32", "none")),
-    ("brier", ("Student", "fp32", "none"), ("Teacher", "fp32", "none")),
-    ("ece", ("Student", "fp32", "none"), ("Teacher", "fp32", "none")),
-    ("ece", ("Student", "int8", "none"), ("Student", "fp32", "none")),
-    ("sensitivity", ("Student", "int8", "none"), ("Student", "fp32", "none")),
-    ("auroc age 80 to 89", ("Student", "fp32", "none"), ("Teacher", "fp32", "none")),
-    ("auroc age 80 to 89", ("Student", "fp32", "none"), ("EchoNext-Mini", "fp32", "none")),
-    ("auroc age 90 to 99", ("Student", "fp32", "none"), ("Teacher", "fp32", "none")),
-    ("auroc age 90 to 99", ("Student", "fp32", "none"), ("EchoNext-Mini", "fp32", "none")),
+REFERENCE = ("Student", "fp32", "none")
+TEACHER, MINI = ("Teacher", "fp32", "none"), ("EchoNext-Mini", "fp32", "none")
+METRICS = ["auroc", "auroc age 80 to 89", "auroc age 90 to 99", "brier", "ece", "sensitivity"]
+COMPARISONS = [("auroc", TEACHER, MINI)] + [
+    (metric, first, second) for metric in METRICS for first, second in [
+        (REFERENCE, TEACHER), (REFERENCE, MINI),
+        (("Student", "fp16", "none"), REFERENCE), (("Student", "int8", "none"), REFERENCE),
+    ]
 ]
 RECALIBRATION_COMPARISONS = [
     ("ece", (model, precision, "recalibrated"), (model, precision, "none"))
@@ -54,16 +48,18 @@ RECALIBRATION_COMPARISONS = [
 ]
 # Seed groups on Validation: (name, folder pattern under results/student).
 SEED_GROUPS = {
-    "Student 0.25, class VM": "student_hlw0.25_s*",
-    "Student 0.25, lab GPU retrain": "lab_retrain/student_hlw0.25_s*",
-    "Student 0.5, lab GPU": "student_distill_s*",
-    "Student labels only, lab GPU": "student_labels_only_s*",
+    "Student 0.25, NVIDIA L4": "student_hlw0.25_s*",
+    "Student 0.25, RTX PRO 6000 retrain": "lab_retrain/student_hlw0.25_s*",
+    "Student 0.5, A100 and RTX PRO 6000": "student_distill_s*",
+    "Student labels only, A100 and RTX PRO 6000": "student_labels_only_s*",
 }
 SEED_COMPARISONS = [
-    ("Student 0.25, lab GPU retrain", "Student 0.25, class VM", "Same settings on two machines"),
-    ("Student 0.25, lab GPU retrain", "Student 0.5, lab GPU", "Label weight 0.25 vs 0.5, one machine"),
-    ("Student 0.25, lab GPU retrain", "Student labels only, lab GPU", "Distillation vs labels only, one machine"),
-    ("Student 0.5, lab GPU", "Student labels only, lab GPU", "Distillation vs labels only, one machine"),
+    ("Student 0.25, RTX PRO 6000 retrain", "Student 0.25, NVIDIA L4", "Same settings on two GPU models"),
+    ("Student 0.25, RTX PRO 6000 retrain", "Student 0.5, A100 and RTX PRO 6000", "Label weight 0.25 vs 0.5"),
+    ("Student 0.25, RTX PRO 6000 retrain", "Student labels only, A100 and RTX PRO 6000",
+     "Distillation vs labels only, label weight 0.25"),
+    ("Student 0.5, A100 and RTX PRO 6000", "Student labels only, A100 and RTX PRO 6000",
+     "Distillation vs labels only, label weight 0.5"),
 ]
 
 
