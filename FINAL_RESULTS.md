@@ -117,9 +117,6 @@ and highest ratio across sessions.
 | GPU timing on a second, empty RTX PRO 6000 | 3 sessions on GPU 4 on Dec 13, at the same time as the GPU 2 sessions | Medians within 2.6% of GPU 2 in every row, so the two runs did not slow each other |
 | GPU timing on an A100 | 3 sessions | Within 6% for every row except the FP32 Student at batch 256 (21%, one slow session). This is a different GPU model, so it is a cross-check only, not a table value |
 
-GPU 2 also held another user's idle web app during the Dec 13 sessions. A per-process log taken
-every second shows it used no GPU time in any of its 101 samples, so it did not slow the runs.
-
 ## How to read the tables
 
 - **Scale:** AUROC, calibration error, Brier score, sensitivity, and flip rate are times 100.
@@ -161,9 +158,7 @@ every second shows it used no GPU time in any of its 101 samples, so it did not 
   from the `cpu_*` session files in [`results/profiling/sessions/`](results/profiling/sessions)
 - **GPU times:** [`results/profiling/timing_sessions.csv`](results/profiling/timing_sessions.csv),
   from the `gpu_rtx_g2_*` session files in [`results/profiling/sessions/`](results/profiling/sessions),
-  with the GPU 4 check in the `gpu_rtx_g4_*` files,
-  with the per-process log in
-  [`results/profiling/sessions/gpu_rtx_g2_pmon.txt`](results/profiling/sessions/gpu_rtx_g2_pmon.txt).
+  with the GPU 4 check in the `gpu_rtx_g4_*` files.
   The Dec 10 session is in [`results/student/final_speed_gpu.json`](results/student/final_speed_gpu.json),
   [`results/teacher/final_speed_gpu.json`](results/teacher/final_speed_gpu.json), and
   [`results/baselines/mini_speed_gpu.json`](results/baselines/mini_speed_gpu.json)
