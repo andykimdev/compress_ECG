@@ -290,6 +290,7 @@ your role's stand-in in that test with the real call.
 - **Done:** Every final model was scored on Test once, on Dec 13, after every choice was frozen.
   The [final audit](results/audit/README.md) gives accuracy, calibration, and fairness on
   Validation and Test.
+  [FINAL_RESULTS.md](FINAL_RESULTS.md) puts every model's final numbers in two tables.
 - **Decided:** Every final speed number comes from the lab server, using its CPU with pinned
   threads and its NVIDIA RTX PRO 6000 GPU, so all timings fit in one table.
 
