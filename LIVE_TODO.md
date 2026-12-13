@@ -28,9 +28,9 @@ the revised proposal. **All computation is due Sunday, Dec 13.** The final repor
 | Person | Done | Left | Next due |
 |---|---|---|---|
 | Andy | 5 | 1 | T18 Score Test once, Sun Dec 13 |
-| Jason | 0 | 5 | T03 Write overall scoring, Fri Dec 11 |
+| Jason | 2 | 3 | T09 Fix the calibration plot, Fri Dec 11 |
 | Robert | 0 | 2 | T10 Run the CPU speed benchmark, Sat Dec 12 |
-| Sanjay | 0 | 2 | T05 Write sensitivity and flip rate, Fri Dec 11 |
+| Sanjay | 2 | 0 | Nothing left |
 | Shaurya | 0 | 3 | T08 Try inference speedups, Sat Dec 12 |
 | Everyone | 0 | 1 | T19 Write the final report, Fri Dec 18 |
 
@@ -51,8 +51,8 @@ gantt
     T14 Make the Validation runs (done) :done, t14, 2026-12-12, 2026-12-13
     T18 Score Test once :crit, t18, 2026-12-13, 2026-12-14
     section Jason
-    T03 Write overall scoring :t03, 2026-12-10, 2026-12-12
-    T04 Write per-group scoring :t04, 2026-12-10, 2026-12-12
+    T03 Write overall scoring (done) :done, t03, 2026-12-10, 2026-12-12
+    T04 Write per-group scoring (done) :done, t04, 2026-12-10, 2026-12-12
     T09 Fix the calibration plot :t09, 2026-12-10, 2026-12-12
     T15 Run the audit :crit, t15, 2026-12-12, 2026-12-13
     T17 Make the calibration plots :crit, t17, 2026-12-12, 2026-12-14
