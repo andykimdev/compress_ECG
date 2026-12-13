@@ -46,16 +46,14 @@ tested in the claims table instead, where the same bias makes the test more caut
 
 | Model | Parameters | Weight size | CPU ms per ECG, batch 1 | CPU ms per ECG, batch 8 | GPU ms per ECG, batch 1 | GPU ms per ECG, batch 256 | Cost per million ECGs |
 |---|---|---|---|---|---|---|---|
-| Teacher | 90,383,340 | 361.5 MB | 219.78 (217.45 to 220.59) | 212.66 (211.15 to 218.94) | 5.48 | 1.19 | Pending |
-| EchoNext-Mini | 1,046,080 | 4.20 MB | 4.21 (3.36 to 4.26) | 1.11 (1.10 to 1.12) | 2.12 | 0.0083 | Pending |
-| Final Student, FP32 | 104,436 | 0.42 MB | 1.61 (1.61 to 1.80) | 0.60 (0.56 to 0.61) | 1.83 | 0.0076 | Pending |
-| Final Student, FP16 | 104,436 | 0.21 MB | 7.53 (7.53 to 7.55) | 1.86 (1.85 to 2.00) | 3.56 | 0.0097 | Pending |
+| Teacher | 90,383,340 | 361.5 MB | 219.78 (217.45 to 220.59) | 212.66 (211.15 to 218.94) | 5.49 (5.49 to 5.50) | 1.20 (1.19 to 1.21) | Pending |
+| EchoNext-Mini | 1,046,080 | 4.20 MB | 4.21 (3.36 to 4.26) | 1.11 (1.10 to 1.12) | 2.12 (2.11 to 2.13) | 0.0084 (0.0084 to 0.0084) | Pending |
+| Final Student, FP32 | 104,436 | 0.42 MB | 1.61 (1.61 to 1.80) | 0.60 (0.56 to 0.61) | 1.84 (1.84 to 1.88) | 0.0077 (0.0077 to 0.0078) | Pending |
+| Final Student, FP16 | 104,436 | 0.21 MB | 7.53 (7.53 to 7.55) | 1.86 (1.85 to 2.00) | 3.59 (3.58 to 3.65) | 0.0098 (0.0098 to 0.0100) | Pending |
 | Final Student, ONNX FP32 | 104,436 | 0.42 MB | 0.33 (0.32 to 0.35) | 0.16 (0.16 to 0.19) | n/a | n/a | Pending |
 | Final Student, ONNX INT8 | 104,436 | 0.11 MB | 0.53 (0.52 to 0.68) | 0.33 (0.32 to 0.33) | n/a | n/a | Pending |
 
-CPU numbers are the median of 3 sessions, with the lowest and highest in brackets. GPU numbers
-are from one session on the RTX PRO 6000. A second session of the Teacher and the Student on the
-same GPU model agreed within 3% (see the reproducibility table). The first four rows run in
+CPU and GPU numbers are the median of 3 sessions, with the lowest and highest in brackets. The first four rows run in
 PyTorch. The two ONNX rows run in ONNX Runtime, so compare INT8 with ONNX FP32. ONNX FP32 is the
 same model as the FP32 Student, checked against it on sample inputs within 0.001 when exported,
 so it has no separate quality row.
@@ -95,7 +93,7 @@ Training choices were compared on Validation, between groups of 6 seeds, with We
 | Distillation beats labels only, label weight 0.25 | 83.31 (SD 0.34) vs 82.62 (SD 0.23) | +0.69 | 0.003 | Yes |
 | Distillation beats labels only, label weight 0.5 | 83.04 (SD 0.20) vs 82.62 (SD 0.23) | +0.43 | 0.007 | Yes |
 
-Speed claims use the 3 CPU sessions. A claim holds when the two models' session ranges do not
+Speed claims use the 3 sessions on each device. A claim holds when the two models' session ranges do not
 overlap, so every session agrees on the order. The ratio is median over median, with the lowest
 and highest ratio across sessions.
 
@@ -105,8 +103,8 @@ and highest ratio across sessions.
 | The Student runs faster than EchoNext-Mini on CPU | 2.6 times (1.9 to 2.7) | 1.9 times (1.8 to 2.0) | Yes |
 | ONNX INT8 runs slower than ONNX FP32 on CPU | 1.6 times (1.5 to 2.1) | 2.0 times (1.7 to 2.0) | Yes |
 | FP16 runs slower than FP32 on CPU | 4.7 times (4.2 to 4.7) | 3.1 times (3.0 to 3.6) | Yes |
-| The Student runs faster than the Teacher on the RTX PRO 6000 | 3.0 to 3.1 times in 2 sessions | 157 to 160 times at batch 256 in 2 sessions | Yes |
-| The Student runs faster than EchoNext-Mini on the RTX PRO 6000 | 1.16 times in 1 session | 1.09 times at batch 256 in 1 session | Pending the third RTX session |
+| The Student runs faster than the Teacher on the RTX PRO 6000 | 3.0 times (2.9 to 3.0) | 156 times (153 to 157) at batch 256 | Yes |
+| The Student runs faster than EchoNext-Mini on the RTX PRO 6000 | 1.15 times (1.12 to 1.15) | 1.09 times (1.08 to 1.09) at batch 256 | Yes, by 9% to 15% |
 
 ## Reproducibility
 
@@ -115,11 +113,11 @@ and highest ratio across sessions.
 | Final Student training | 6 seeds on the class VM, then the same 6 seeds retrained on the lab GPU | Validation means 83.17 and 83.31, not distinguishable (p = 0.41) |
 | INT8 calibration draw | 3 draws of 512 training ECGs for each of the 6 seeds | Validation AUROC moved by 0.08 to 0.20 points within a seed. The draw means were 83.03, 83.03, and 83.05 |
 | CPU timing | 3 sessions on the same 4 pinned cores | Highest to lowest within 15% for every row except two with one slow session: ONNX INT8 at batch 1 (30%) and EchoNext-Mini at batch 1 (22%). The medians shown are not moved by one slow session |
-| GPU timing on the RTX PRO 6000 | 2 sessions for the Teacher and the Student, on Nov 23 and Dec 10 | Within 3% at batch 1 and 256 |
+| GPU timing on the RTX PRO 6000 | 3 sessions on GPU 2 on Dec 13, plus one earlier session on another RTX PRO 6000 on Dec 10 | The 3 sessions spread under 2% for every row, and their medians are within 1.3% of Dec 10 |
 | GPU timing on an A100 | 3 sessions | Within 6% for every row except the FP32 Student at batch 256 (21%, one slow session). This is a different GPU model, so it is a cross-check only, not a table value |
 
-A third RTX PRO 6000 session for every model, including EchoNext-Mini, is queued for when a card
-is free of other jobs. The table's GPU columns will gain session ranges then.
+GPU 2 also held another user's idle web app during the Dec 13 sessions. A per-process log taken
+every second shows it used no GPU time in any of its 101 samples, so it did not slow the runs.
 
 ## How to read the tables
 
@@ -145,8 +143,8 @@ is free of other jobs. The table's GPU columns will gain session ranges then.
 - **Weight size:** The bytes of the weights and buffers, at each model's stored precision.
 - **CPU times:** 4 pinned threads of the lab server's AMD EPYC 9654, on synthetic ECGs, 30 timed
   calls after 5 warm-up calls, except the Teacher, with 10 and 2 because it is slow on CPU.
-- **GPU times:** The lab server's NVIDIA RTX PRO 6000, 50 timed calls after 10 warm-up calls, on
-  batches of Validation ECGs. Speed does not depend on what the ECG shows.
+- **GPU times:** The lab server's NVIDIA RTX PRO 6000 (GPU 2), 50 timed calls after 10 warm-up
+  calls, on batches of Validation ECGs. Speed does not depend on what the ECG shows.
 
 ## Where each number comes from
 
@@ -159,12 +157,14 @@ is free of other jobs. The table's GPU columns will gain session ranges then.
   from the seed folders in [`results/student/`](results/student)
 - **INT8 calibration draws:** [`results/significance/int8_calibration_draws.csv`](results/significance/int8_calibration_draws.csv)
 - **CPU times:** [`results/profiling/timing_sessions.csv`](results/profiling/timing_sessions.csv),
-  from the session files in [`results/profiling/sessions/`](results/profiling/sessions)
-- **GPU times:** [`results/teacher/final_speed_gpu.json`](results/teacher/final_speed_gpu.json),
-  [`results/baselines/mini_speed_gpu.json`](results/baselines/mini_speed_gpu.json), and
-  [`results/student/final_speed_gpu.json`](results/student/final_speed_gpu.json), with the earlier
-  RTX sessions in [`results/teacher/teacher_speed_gpu2.json`](results/teacher/teacher_speed_gpu2.json)
-  and [`results/student/student_speed_gpu2.json`](results/student/student_speed_gpu2.json)
+  from the `cpu_*` session files in [`results/profiling/sessions/`](results/profiling/sessions)
+- **GPU times:** [`results/profiling/timing_sessions.csv`](results/profiling/timing_sessions.csv),
+  from the `gpu_rtx_g2_*` session files in [`results/profiling/sessions/`](results/profiling/sessions),
+  with the per-process log in
+  [`results/profiling/sessions/gpu_rtx_g2_pmon.txt`](results/profiling/sessions/gpu_rtx_g2_pmon.txt).
+  The Dec 10 session is in [`results/student/final_speed_gpu.json`](results/student/final_speed_gpu.json),
+  [`results/teacher/final_speed_gpu.json`](results/teacher/final_speed_gpu.json), and
+  [`results/baselines/mini_speed_gpu.json`](results/baselines/mini_speed_gpu.json)
 - **Weight sizes:** [`results/profiling/weight_bytes.csv`](results/profiling/weight_bytes.csv)
 
 ## How to reproduce
