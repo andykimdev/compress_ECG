@@ -27,9 +27,9 @@ the revised proposal. **All computation is due Sunday, Dec 13.** The final repor
 
 | Person | Done | Left | Next due |
 |---|---|---|---|
-| Andy | 5 | 1 | T18 Score Test once, Sun Dec 13 |
-| Jason | 2 | 3 | T09 Fix the calibration plot, Fri Dec 11 |
-| Robert | 0 | 2 | T10 Run the CPU speed benchmark, Sat Dec 12 |
+| Andy | 6 | 0 | Nothing left |
+| Jason | 5 | 0 | Nothing left |
+| Robert | 1 | 1 | T12 Build the side by side demo, Sat Dec 12 |
 | Sanjay | 2 | 0 | Nothing left |
 | Shaurya | 0 | 3 | T08 Try inference speedups, Sat Dec 12 |
 | Everyone | 0 | 1 | T19 Write the final report, Fri Dec 18 |
@@ -49,15 +49,15 @@ gantt
     T07 Add intervals to the Student gaps (done) :done, t07, 2026-12-10, 2026-12-12
     T11 Run the GPU speed benchmark (done) :done, t11, 2026-12-10, 2026-12-13
     T14 Make the Validation runs (done) :done, t14, 2026-12-12, 2026-12-13
-    T18 Score Test once :crit, t18, 2026-12-13, 2026-12-14
+    T18 Score Test once (done) :done, t18, 2026-12-13, 2026-12-14
     section Jason
     T03 Write overall scoring (done) :done, t03, 2026-12-10, 2026-12-12
     T04 Write per-group scoring (done) :done, t04, 2026-12-10, 2026-12-12
-    T09 Fix the calibration plot :t09, 2026-12-10, 2026-12-12
-    T15 Run the audit :crit, t15, 2026-12-12, 2026-12-13
-    T17 Make the calibration plots :crit, t17, 2026-12-12, 2026-12-14
+    T09 Fix the calibration plot (done) :done, t09, 2026-12-10, 2026-12-12
+    T15 Run the audit (done) :done, t15, 2026-12-12, 2026-12-13
+    T17 Make the calibration plots (done) :done, t17, 2026-12-12, 2026-12-14
     section Robert
-    T10 Run the CPU speed benchmark :t10, 2026-12-10, 2026-12-13
+    T10 Run the CPU speed benchmark (done) :done, t10, 2026-12-10, 2026-12-13
     T12 Build the side by side demo :t12, 2026-12-10, 2026-12-13
     section Sanjay
     T05 Write sensitivity and flip rate (done) :done, t05, 2026-12-10, 2026-12-12
@@ -110,7 +110,7 @@ due Fri Dec 18.
   - **Waits for:** T01
   - **Runs on:** Lab GPU
   - **Start from:** `scripts/run_teacher.py`, `scripts/run_quantize.py`
-- [ ] **T18 Score Test once**, due Sun Dec 13. Score every final model on Test one time, with recalibration applied, after every choice is frozen.
+- [x] **T18 Score Test once**, due Sun Dec 13. Score every final model on Test one time, with recalibration applied, after every choice is frozen.
   - **Done when:** Test tables are committed.
   - **Waits for:** T13, T15, T17
   - **Runs on:** Lab server
@@ -128,17 +128,17 @@ due Fri Dec 18.
   - **Waits for:** T03 (same person, same day)
   - **Runs on:** Your machine
   - **Start from:** `src/compress_ecg/audit.py`, `scripts/audit_runs.py`
-- [ ] **T09 Fix the calibration plot**, due Fri Dec 11. Draw the plot's dots at each bin's mean predicted risk so they sit on the line.
+- [x] **T09 Fix the calibration plot**, due Fri Dec 11. Draw the plot's dots at each bin's mean predicted risk so they sit on the line.
   - **Done when:** A test checks the dot positions.
   - **Waits for:** Nothing, start now
   - **Runs on:** Your machine
   - **Start from:** `src/compress_ecg/audit.py`
-- [ ] **T15 Run the audit**, due Sat Dec 12. Run overall and per-group scoring on every T14 run.
+- [x] **T15 Run the audit**, due Sat Dec 12. Run overall and per-group scoring on every T14 run.
   - **Done when:** Aggregate tables are committed for every model.
   - **Waits for:** T03, T04, T05, T06, T14
   - **Runs on:** Andy runs Jason's script on the lab server and Jason checks the tables
   - **Start from:** `scripts/audit_runs.py`
-- [ ] **T17 Make the calibration plots**, due Sun Dec 13. Plot every model's calibration before and after recalibration.
+- [x] **T17 Make the calibration plots**, due Sun Dec 13. Plot every model's calibration before and after recalibration.
   - **Done when:** A script makes all the plots.
   - **Waits for:** T06, T09, T15
   - **Runs on:** Andy runs Jason's script on the lab server and Jason checks the plots
@@ -146,7 +146,7 @@ due Fri Dec 18.
 
 ### Robert
 
-- [ ] **T10 Run the CPU speed benchmark**, due Sat Dec 12. Write one script that times every model on synthetic ECGs at batch sizes 1, 8, 64, 256 and 1, 2, 4 threads, recording speed, memory, and file size. Run it on the final models.
+- [x] **T10 Run the CPU speed benchmark**, due Sat Dec 12. Write one script that times every model on synthetic ECGs at batch sizes 1, 8, 64, 256 and 1, 2, 4 threads, recording speed, memory, and file size. Run it on the final models.
   - **Done when:** One results file covers every model from one CPU.
   - **Waits for:** Script now. Andy runs the final timing after T01 and T02.
   - **Runs on:** Write it on your machine. Andy runs the final timing on the lab server CPU with pinned threads

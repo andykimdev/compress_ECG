@@ -97,8 +97,10 @@ the mean over seeds 42 to 47, and the [Student results](results/student/README.m
 
 | Model | Validation | Test |
 |---|---|---|
-| Teacher | 85.15 | Not scored yet |
-| Student, final (label weight 0.25) | 83.17 | Not scored yet |
+| Teacher | 85.15 | 85.78 |
+| Student, final (label weight 0.25) | 83.17 | 84.00 |
+| Student, final, FP16 | 83.17 | 84.00 |
+| Student, final, INT8 | 83.05 | 83.89 |
 | Student, label weight 0.5 | 83.04 | Not scored yet |
 | Student, labels only | 82.62 | Not scored yet |
 | EchoNext-Mini | 81.48 | 81.97 |
@@ -285,7 +287,9 @@ your role's stand-in in that test with the real call.
   INT8 file at about half the FP32 size.
 - **Next:** The tasks in [LIVE_TODO.md](LIVE_TODO.md), with all computation due Dec 13: the
   subgroup and calibration audit, unified speed numbers, and the demo.
-- **Next:** Score every model on Test once, at the end.
+- **Done:** Every final model was scored on Test once, on Dec 13, after every choice was frozen.
+  The [final audit](results/audit/README.md) gives accuracy, calibration, and fairness on
+  Validation and Test.
 - **Decided:** Every final speed number comes from the lab server, using its CPU with pinned
   threads and its NVIDIA RTX PRO 6000 GPU, so all timings fit in one table.
 
