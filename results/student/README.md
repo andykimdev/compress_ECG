@@ -96,6 +96,36 @@ for the final Student (seed 42),
 
 INT8 runs in ONNX Runtime on the CPU, so it is timed in the CPU benchmark instead.
 
+### Final timing on one CPU
+
+On Dec 13 every model was timed on 4 pinned cores of the lab server's AMD EPYC 9654 CPU, with no
+GPU visible, by `scripts/benchmark_cpu.py`. The files are
+[`../profiling/cpu_benchmark_final.csv`](../profiling/cpu_benchmark_final.csv) for EchoNext-Mini
+and the final Student (seed 42), and
+[`../profiling/cpu_benchmark_teacher.csv`](../profiling/cpu_benchmark_teacher.csv) for the
+Teacher. The Teacher was timed only at batch sizes 1 and 8, with 10 repeats, because it takes
+about 0.2 to 0.65 seconds per ECG on CPU. Inputs are synthetic ECGs.
+
+| Model | File size | ms per ECG, batch 1, 1 thread | ms per ECG, batch 256, 4 threads |
+|---|---|---|---|
+| Teacher, FP32 | 361.6 MB | 649.98 | 215.05 (batch 8) |
+| EchoNext-Mini, FP32 | 4.27 MB | 5.26 | 0.70 |
+| Final Student, FP32 | 0.49 MB | 1.65 | 0.17 |
+| Final Student, FP16 | 0.28 MB | 7.62 | 1.80 |
+| Final Student, ONNX FP32 | 0.44 MB | 0.58 | 0.14 |
+| Final Student, ONNX INT8 | 0.21 MB | 0.53 | 0.29 |
+
+- **Against the Teacher:** At batch 8 on 4 threads, the Student takes 0.55 ms per ECG in PyTorch
+  and the Teacher takes 215 ms, about 390 times longer.
+- **Against EchoNext-Mini:** At batch 256 on 4 threads, the Student is about 4 times faster than
+  Mini on CPU, while on the GPU the two were within 10%.
+- **INT8:** INT8 halves the file size but is slower than ONNX FP32 at 4 threads (0.29 vs 0.14 ms
+  per ECG). It is faster only with 1 thread at batch 8 or more.
+- **FP16:** FP16 is the slowest Student on this CPU, so it saves memory, not time.
+
+The memory column in these files is the whole process's peak, which grows across models in one
+run, so it does not compare models.
+
 ## Stand-in runs
 
 Every stand-in run is in `stand_in/`. Each one's `training_config.json` records `"model": "mini"`
