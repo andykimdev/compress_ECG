@@ -1,0 +1,47 @@
+PyTorch Profiler | 5 warmed forwards
+--------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------
+                            Name    Self CPU %      Self CPU   CPU total %     CPU total  CPU time avg       CPU Mem  Self CPU Mem    # of Calls
+--------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------
+                     ecg_forward        31.54%       3.653ms       100.00%      11.581ms       2.316ms           0 B      -4.50 MB             5
+      aten::_slow_conv2d_forward        28.38%       3.286ms        33.58%       3.888ms      21.603us       2.21 MB     -17.16 MB           180
+                     aten::empty         5.51%     638.447us         5.51%     638.447us       0.442us      19.46 MB      19.46 MB          1445
+         aten::native_batch_norm         5.51%     638.292us         8.12%     940.862us       5.227us       2.21 MB     -25.98 KB           180
+              aten::_convolution         3.73%     431.955us        42.16%       4.882ms      27.122us       2.21 MB           0 B           180
+                 aten::transpose         2.53%     292.707us         2.56%     296.749us      19.783us           0 B           0 B            15
+                 aten::unsqueeze         2.18%     251.921us         2.78%     321.494us       0.857us           0 B           0 B           375
+                     aten::relu_         1.90%     219.755us         2.86%     330.793us       2.005us           0 B           0 B           165
+    aten::_batch_norm_impl_index         1.78%     206.049us        10.19%       1.180ms       6.556us       2.21 MB           0 B           180
+                   aten::resize_         1.44%     166.333us         1.44%     166.333us       0.924us       2.21 MB       2.21 MB           180
+                      aten::div_         1.41%     163.707us         2.67%     309.164us      61.833us           0 B         -20 B             5
+               aten::convolution         1.33%     153.751us        43.48%       5.036ms      27.976us       2.21 MB           0 B           180
+                    aten::conv1d         1.32%     152.459us        44.80%       5.188ms      28.823us       2.21 MB           0 B           180
+                    aten::linear         1.31%     151.996us         1.53%     177.455us      35.491us         240 B           0 B             5
+                  aten::_to_copy         1.17%     135.751us         1.23%     142.749us      28.550us          20 B           0 B             5
+                   aten::squeeze         1.02%     117.700us         1.34%     155.077us       0.756us           0 B           0 B           205
+                aten::as_strided         0.96%     111.741us         0.96%     111.741us       0.186us           0 B           0 B           600
+                aten::clamp_min_         0.96%     111.038us         0.96%     111.038us       0.673us           0 B           0 B           165
+               aten::thnn_conv2d         0.94%     109.260us        34.52%       3.998ms      22.210us       2.21 MB           0 B           180
+                aten::max_pool1d         0.94%     109.125us         0.96%     111.250us      22.250us      61.04 KB           0 B             5
+                aten::batch_norm         0.93%     108.199us        11.12%       1.288ms       7.157us       2.21 MB           0 B           180
+                      aten::add_         0.71%      81.831us         0.71%      81.831us       1.023us           0 B           0 B            80
+                aten::empty_like         0.69%      79.713us         1.20%     139.412us       0.775us       2.21 MB           0 B           180
+       aten::adaptive_max_pool2d         0.55%      63.458us         0.55%      63.458us      12.692us       2.34 KB       2.34 KB             5
+                      aten::view         0.49%      56.798us         0.49%      56.798us       0.307us           0 B           0 B           185
+                     aten::addmm         0.10%      11.378us         0.16%      18.876us       3.775us         240 B         240 B             5
+                      aten::mean         0.09%      10.250us         2.86%     330.830us      66.166us         800 B         800 B             5
+                       aten::sum         0.08%       9.456us         0.10%      11.416us       2.283us           0 B           0 B             5
+                       aten::cat         0.07%       7.917us         0.07%       7.917us       0.792us       3.26 KB       3.26 KB            10
+       aten::adaptive_avg_pool1d         0.06%       6.793us         3.01%     348.205us      69.641us         800 B           0 B             5
+         aten::_nnpack_available         0.06%       6.416us         0.06%       6.416us       0.036us           0 B           0 B           180
+                   aten::dropout         0.05%       6.249us         0.05%       6.249us       0.074us           0 B           0 B            85
+       aten::adaptive_max_pool1d         0.05%       6.249us         0.68%      79.292us      15.858us       2.34 KB           0 B             5
+                     aten::copy_         0.05%       6.041us         0.05%       6.041us       0.604us           0 B           0 B            10
+             aten::empty_strided         0.03%       3.999us         0.03%       3.999us       0.800us          20 B          20 B             5
+       aten::adaptive_avg_pool2d         0.03%       3.625us         2.89%     334.455us      66.891us         800 B           0 B             5
+                    aten::expand         0.03%       3.210us         0.03%       3.959us       0.792us           0 B           0 B             5
+                         aten::t         0.02%       2.750us         0.06%       6.583us       1.317us           0 B           0 B             5
+                        aten::to         0.02%       2.708us         1.26%     145.457us      29.091us          20 B           0 B             5
+                     aten::fill_         0.02%       1.960us         0.02%       1.960us       0.392us           0 B           0 B             5
+              aten::resolve_conj         0.00%       0.497us         0.00%       0.497us       0.050us           0 B           0 B            10
+--------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------
+Self CPU time total: 11.581ms

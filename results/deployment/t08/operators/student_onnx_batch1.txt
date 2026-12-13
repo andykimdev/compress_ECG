@@ -1,0 +1,13 @@
+ONNX Runtime CPUExecutionProvider | 5 warmed forwards
+Operator                            Calls     Total us      Mean us
+FusedConv                              85       1840.0         21.6
+Conv                                   95       1272.0         13.4
+Add                                    80        145.0          1.8
+Relu                                   80         91.0          1.1
+MaxPool                                10         48.0          4.8
+Concat                                 10         14.0          1.4
+Unsqueeze                               5          7.0          1.4
+Gemm                                    5          5.0          1.0
+GlobalAveragePool                       5          5.0          1.0
+Reshape                                 5          5.0          1.0
+Squeeze                                 5          5.0          1.0

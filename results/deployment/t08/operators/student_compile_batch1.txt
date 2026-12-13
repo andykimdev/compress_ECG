@@ -1,0 +1,27 @@
+PyTorch Profiler | 5 warmed forwards
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------
+                                                   Name    Self CPU %      Self CPU   CPU total %     CPU total  CPU time avg       CPU Mem  Self CPU Mem    # of Calls
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------
+                             aten::_slow_conv2d_forward        47.23%       2.763ms        50.95%       2.980ms      16.557us       2.21 MB     -17.16 MB           180
+## Call CompiledFxGraph fvh3obhbxe6jqiujdtdcekb5bv3r...        18.93%       1.107ms        89.11%       5.212ms       1.042ms         240 B      -2.21 MB             5
+                                     aten::_convolution         6.73%     393.503us        66.99%       3.919ms      21.770us       2.21 MB           0 B           180
+                                        aten::unsqueeze         3.96%     231.577us         4.92%     287.571us       0.799us           0 B           0 B           360
+                             Torch-Compiled Region: 0/0         3.87%     226.618us        93.75%       5.484ms       1.097ms         240 B           0 B             5
+                               TorchDynamo Cache Lookup         3.50%     204.784us         3.50%     204.784us      40.957us           0 B           0 B             5
+                                      aten::convolution         2.77%     161.898us        69.76%       4.080ms      22.669us       2.21 MB           0 B           180
+                                            ecg_forward         2.75%     160.872us       100.00%       5.849ms       1.170ms           0 B        -240 B             5
+                                            aten::empty         2.02%     118.023us         2.02%     118.023us       0.328us      17.16 MB      17.16 MB           360
+                                      aten::thnn_conv2d         1.89%     110.705us        52.84%       3.091ms      17.172us       2.21 MB           0 B           180
+                                          aten::squeeze         1.89%     110.450us         2.40%     140.451us       0.780us           0 B           0 B           180
+                                       aten::as_strided         1.49%      87.204us         1.49%      87.204us       0.160us           0 B           0 B           545
+                                             aten::view         0.89%      51.779us         0.89%      51.779us       0.288us           0 B           0 B           180
+                                          aten::resize_         0.82%      47.875us         0.82%      47.875us       0.266us       2.21 MB       2.21 MB           180
+                                      Pregraph bytecode         0.67%      39.040us         0.67%      39.040us       7.808us           0 B           0 B             5
+                                            aten::addmm         0.28%      16.665us         0.42%      24.625us       4.925us           0 B           0 B             5
+                                aten::_nnpack_available         0.10%       6.079us         0.10%       6.079us       0.034us           0 B           0 B           180
+                 AOTDispatcher Runtime Wrapper Prologue         0.10%       5.791us         0.10%       5.791us       1.158us           0 B           0 B             5
+                                           aten::expand         0.05%       3.208us         0.08%       4.417us       0.883us           0 B           0 B             5
+                                            aten::copy_         0.05%       3.126us         0.05%       3.126us       0.625us           0 B           0 B             5
+                                     aten::resolve_conj         0.01%       0.417us         0.01%       0.417us       0.042us           0 B           0 B            10
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------
+Self CPU time total: 5.849ms
