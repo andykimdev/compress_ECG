@@ -1,0 +1,11 @@
+model,precision,calibration,seeds,auroc,ece,brier,sensitivity,flip_rate_vs_fp32
+EchoNext-Mini,fp32,none,1,0.8197,0.0142,0.169,0.8891,
+EchoNext-Mini,fp32,recalibrated,1,0.8197,0.0114,0.1689,0.8939,
+Teacher,fp32,none,1,0.8578,0.0298,0.1503,0.9008,
+Teacher,fp32,recalibrated,1,0.8578,0.0114,0.1492,0.9159,
+Student,fp32,none,6,0.84,0.0337,0.16,0.8974,
+Student,fp32,recalibrated,6,0.84,0.0104,0.1585,0.9272,
+Student,fp16,none,6,0.84,0.0336,0.16,0.8975,0.0004
+Student,fp16,recalibrated,6,0.84,0.0102,0.1585,0.9272,0.0002
+Student,int8,none,6,0.8389,0.0408,0.1615,0.9048,0.0334
+Student,int8,recalibrated,6,0.8389,0.0128,0.1591,0.9291,0.0323
