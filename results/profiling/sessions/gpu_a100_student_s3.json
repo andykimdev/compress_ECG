@@ -1,0 +1,64 @@
+{
+  "model": "student",
+  "checkpoint": "checkpoints/student/final/student_hlw0.25_s42/best_student.pt",
+  "checkpoint_sha256": "1790715041db5a7bc30941207a57237584725c9961e4664a5cde65e6be5c48a3",
+  "parameters": 104436,
+  "code": {
+    "commit": "83221c94e1a3c63c144f1caf4f9835107f6ce8c6",
+    "dirty": true
+  },
+  "torch": "2.14.1+cu130",
+  "split": "val",
+  "device": "cuda",
+  "gpu": "NVIDIA A100 80GB PCIe",
+  "warmup": 10,
+  "repeats": 50,
+  "timed": "The model's forward pass on a batch that is already on the device. Reading from disk and data loading are not timed.",
+  "peak_gpu_memory": "Bytes from torch.cuda.max_memory_allocated over the warm-up and timed calls of one row. The model's weights and the input batch are included.",
+  "rows": [
+    {
+      "precision": "fp32",
+      "batch_size": 1,
+      "repeats": 50,
+      "ms_per_batch": 1.8386,
+      "ms_per_ecg": 1.8386,
+      "ms_per_ecg_p5": 1.8189,
+      "ms_per_ecg_p95": 1.9042,
+      "ecgs_per_second": 543.8905,
+      "peak_gpu_memory_bytes": 9295360
+    },
+    {
+      "precision": "fp32",
+      "batch_size": 256,
+      "repeats": 50,
+      "ms_per_batch": 2.4897,
+      "ms_per_ecg": 0.0097,
+      "ms_per_ecg_p5": 0.0097,
+      "ms_per_ecg_p95": 0.0098,
+      "ecgs_per_second": 102824.6726,
+      "peak_gpu_memory_bytes": 59936768
+    },
+    {
+      "precision": "fp16",
+      "batch_size": 1,
+      "repeats": 50,
+      "ms_per_batch": 4.4713,
+      "ms_per_ecg": 4.4713,
+      "ms_per_ecg_p5": 4.4531,
+      "ms_per_ecg_p95": 4.5163,
+      "ecgs_per_second": 223.6471,
+      "peak_gpu_memory_bytes": 227273216
+    },
+    {
+      "precision": "fp16",
+      "batch_size": 256,
+      "repeats": 50,
+      "ms_per_batch": 2.4266,
+      "ms_per_ecg": 0.0095,
+      "ms_per_ecg_p5": 0.0094,
+      "ms_per_ecg_p95": 0.0096,
+      "ecgs_per_second": 105499.5461,
+      "peak_gpu_memory_bytes": 45949440
+    }
+  ]
+}

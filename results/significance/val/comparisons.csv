@@ -1,0 +1,14 @@
+metric,first,second,estimate,ci_low,ci_high,p_value,n_draws
+auroc,Student fp32 none,Teacher fp32 none,-0.01975,-0.0249,-0.01462,0.0,2000
+auroc,Student fp32 none,EchoNext-Mini fp32 none,0.01693,0.01138,0.02255,0.0,2000
+auroc,Teacher fp32 none,EchoNext-Mini fp32 none,0.03668,0.02891,0.04474,0.0,2000
+auroc,Student fp16 none,Student fp32 none,0.0,-1e-05,1e-05,0.493,2000
+auroc,Student int8 none,Student fp32 none,-0.00116,-0.002,-0.00027,0.016,2000
+brier,Student fp32 none,Teacher fp32 none,0.01107,0.00798,0.01418,0.0,2000
+ece,Student fp32 none,Teacher fp32 none,0.00751,-0.00075,0.01518,0.074,2000
+ece,Student int8 none,Student fp32 none,0.00705,0.00383,0.01058,0.0,2000
+sensitivity,Student int8 none,Student fp32 none,0.00838,0.00579,0.01093,0.0,2000
+auroc age 80 to 89,Student fp32 none,Teacher fp32 none,-0.00905,-0.02546,0.00728,0.288,2000
+auroc age 80 to 89,Student fp32 none,EchoNext-Mini fp32 none,0.01419,-0.0036,0.03243,0.115,2000
+auroc age 90 to 99,Student fp32 none,Teacher fp32 none,-0.02939,-0.07433,0.01259,0.17,2000
+auroc age 90 to 99,Student fp32 none,EchoNext-Mini fp32 none,0.01829,-0.02634,0.06711,0.456,2000

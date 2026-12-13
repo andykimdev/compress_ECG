@@ -1,0 +1,19 @@
+metric,first,second,estimate,ci_low,ci_high,p_value,n_draws
+auroc,Student fp32 none,Teacher fp32 none,-0.01779,-0.02224,-0.01327,0.0,2000
+auroc,Student fp32 none,EchoNext-Mini fp32 none,0.02029,0.015,0.02551,0.0,2000
+auroc,Teacher fp32 none,EchoNext-Mini fp32 none,0.03808,0.03077,0.04507,0.0,2000
+auroc,Student fp16 none,Student fp32 none,0.0,-1e-05,1e-05,0.585,2000
+auroc,Student int8 none,Student fp32 none,-0.00113,-0.00194,-0.00034,0.002,2000
+brier,Student fp32 none,Teacher fp32 none,0.00972,0.00703,0.01244,0.0,2000
+ece,Student fp32 none,Teacher fp32 none,0.00391,-0.00246,0.01071,0.181,2000
+ece,Student int8 none,Student fp32 none,0.00702,0.00235,0.01034,0.006,2000
+sensitivity,Student int8 none,Student fp32 none,0.00741,0.00517,0.00972,0.0,2000
+auroc age 80 to 89,Student fp32 none,Teacher fp32 none,-0.02278,-0.0399,-0.0066,0.003,2000
+auroc age 80 to 89,Student fp32 none,EchoNext-Mini fp32 none,0.01732,0.00017,0.03431,0.044,2000
+auroc age 90 to 99,Student fp32 none,Teacher fp32 none,0.01322,-0.02531,0.0535,0.473,2000
+auroc age 90 to 99,Student fp32 none,EchoNext-Mini fp32 none,0.03364,-0.00989,0.07639,0.122,2000
+ece,Teacher fp32 recalibrated,Teacher fp32 none,-0.0184,-0.02166,-0.00423,0.009,2000
+ece,EchoNext-Mini fp32 recalibrated,EchoNext-Mini fp32 none,-0.00284,-0.00696,0.0033,0.411,2000
+ece,Student fp32 recalibrated,Student fp32 none,-0.02337,-0.02599,-0.009,0.0,2000
+ece,Student fp16 recalibrated,Student fp16 none,-0.0234,-0.02598,-0.0091,0.0,2000
+ece,Student int8 recalibrated,Student int8 none,-0.02798,-0.03112,-0.01364,0.0,2000

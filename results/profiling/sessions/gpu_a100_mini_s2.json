@@ -1,0 +1,42 @@
+{
+  "model": "mini",
+  "checkpoint": "/DATA/process_KK/cnn_profiling_2/compress_ECG/external/IntroECG/7-EchoNext Minimodel/models/echonext_multilabel_minimodel/weights.pt",
+  "checkpoint_sha256": "aac57aad0ec9763021c6264e89c74e3d78f8b711159b1880e5bd4515d5e21cd6",
+  "parameters": 1046080,
+  "code": {
+    "commit": "83221c94e1a3c63c144f1caf4f9835107f6ce8c6",
+    "dirty": true
+  },
+  "torch": "2.14.1+cu130",
+  "split": "val",
+  "device": "cuda",
+  "gpu": "NVIDIA A100 80GB PCIe",
+  "warmup": 10,
+  "repeats": 50,
+  "timed": "The model's forward pass on a batch that is already on the device. Reading from disk and data loading are not timed.",
+  "peak_gpu_memory": "Bytes from torch.cuda.max_memory_allocated over the warm-up and timed calls of one row. The model's weights and the input batch are included.",
+  "rows": [
+    {
+      "precision": "fp32",
+      "batch_size": 1,
+      "repeats": 50,
+      "ms_per_batch": 1.9737,
+      "ms_per_ecg": 1.9737,
+      "ms_per_ecg_p5": 1.9619,
+      "ms_per_ecg_p95": 2.2734,
+      "ecgs_per_second": 506.6663,
+      "peak_gpu_memory_bytes": 13627904
+    },
+    {
+      "precision": "fp32",
+      "batch_size": 256,
+      "repeats": 50,
+      "ms_per_batch": 3.9827,
+      "ms_per_ecg": 0.0156,
+      "ms_per_ecg_p5": 0.0155,
+      "ms_per_ecg_p95": 0.0156,
+      "ecgs_per_second": 64278.0785,
+      "peak_gpu_memory_bytes": 107159040
+    }
+  ]
+}

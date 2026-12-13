@@ -1,0 +1,33 @@
+model,precision,calibration,metric,seeds,estimate,ci_low,ci_high
+EchoNext-Mini,fp32,none,ece,1,0.01648,0.01362,0.03151
+EchoNext-Mini,fp32,none,brier,1,0.17173,0.1659,0.1777
+EchoNext-Mini,fp32,none,sensitivity,1,0.9,0.88718,0.91304
+EchoNext-Mini,fp32,none,auroc,1,0.81477,0.80239,0.82655
+EchoNext-Mini,fp32,none,auroc age 80 to 89,1,0.76725,0.72897,0.80372
+EchoNext-Mini,fp32,none,auroc age 90 to 99,1,0.75172,0.64555,0.84577
+Teacher,fp32,none,ece,1,0.03663,0.02759,0.04927
+Teacher,fp32,none,brier,1,0.1544,0.14766,0.16069
+Teacher,fp32,none,sensitivity,1,0.9,0.88675,0.91249
+Teacher,fp32,none,auroc,1,0.85145,0.84041,0.86234
+Teacher,fp32,none,auroc age 80 to 89,1,0.79049,0.75546,0.8237
+Teacher,fp32,none,auroc age 90 to 99,1,0.7994,0.70449,0.88728
+Student,fp32,none,ece,6,0.04414,0.03624,0.05476
+Student,fp32,none,brier,6,0.16546,0.15881,0.17197
+Student,fp32,none,sensitivity,6,0.9,0.88744,0.9114
+Student,fp32,none,auroc,6,0.8317,0.82047,0.84268
+Student,fp32,none,auroc age 80 to 89,6,0.78144,0.74641,0.81514
+Student,fp32,none,auroc age 90 to 99,6,0.77001,0.67528,0.8597
+Student,fp16,none,ece,6,0.04412,0.03618,0.05473
+Student,fp16,none,brier,6,0.16546,0.15881,0.17196
+Student,fp16,none,sensitivity,6,0.89983,0.88719,0.91136
+Student,fp16,none,auroc,6,0.8317,0.82048,0.8427
+Student,fp16,none,auroc age 80 to 89,6,0.78145,0.74644,0.81513
+Student,fp16,none,auroc age 90 to 99,6,0.76989,0.67527,0.85954
+Student,fp16,none,flip_rate,6,0.00065,0.00036,0.00097
+Student,int8,none,ece,6,0.0512,0.04378,0.06215
+Student,int8,none,brier,6,0.16767,0.16098,0.17418
+Student,int8,none,sensitivity,6,0.90838,0.89676,0.91941
+Student,int8,none,auroc,6,0.83054,0.81944,0.84155
+Student,int8,none,auroc age 80 to 89,6,0.77738,0.74183,0.81116
+Student,int8,none,auroc age 90 to 99,6,0.76414,0.66714,0.8553
+Student,int8,none,flip_rate,6,0.03336,0.03073,0.03614

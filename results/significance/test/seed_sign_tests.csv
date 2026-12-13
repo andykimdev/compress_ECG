@@ -1,0 +1,16 @@
+metric,first,second,per_seed,below_zero,above_zero,p_value
+auroc,Student fp32 none,Teacher fp32 none,"[-0.01684, -0.01806, -0.01772, -0.0165, -0.01806, -0.01959]",6,0,0.03125
+auroc,Student fp32 none,EchoNext-Mini fp32 none,"[0.02125, 0.02003, 0.02036, 0.02158, 0.02002, 0.01849]",0,6,0.03125
+auroc,Student fp16 none,Student fp32 none,"[-0.0, 1e-05, -0.0, 1e-05, -0.0, 1e-05]",3,3,1.0
+auroc,Student int8 none,Student fp32 none,"[-0.00148, -0.00131, -0.00126, -0.00132, -0.00172, 0.0003]",5,1,0.21875
+brier,Student fp32 none,Teacher fp32 none,"[0.00896, 0.01047, 0.00851, 0.00966, 0.00914, 0.01158]",0,6,0.03125
+ece,Student fp32 none,Teacher fp32 none,"[0.00016, 0.01427, -0.01237, 0.0076, 7e-05, 0.01372]",1,5,0.21875
+ece,Student int8 none,Student fp32 none,"[0.00224, 0.00829, 0.01974, 0.00817, 0.0023, 0.00137]",0,6,0.03125
+sensitivity,Student int8 none,Student fp32 none,"[0.0082, 0.01337, 0.00992, 0.00173, 0.00259, 0.00863]",0,6,0.03125
+auroc age 80 to 89,Student fp32 none,Teacher fp32 none,"[-0.01714, -0.02322, -0.02534, -0.02743, -0.01808, -0.02545]",6,0,0.03125
+auroc age 80 to 89,Student fp32 none,EchoNext-Mini fp32 none,"[0.02296, 0.01688, 0.01476, 0.01267, 0.02202, 0.01466]",0,6,0.03125
+auroc age 90 to 99,Student fp32 none,Teacher fp32 none,"[0.01844, 0.0115, 0.00258, 0.01269, 0.00714, 0.02697]",0,6,0.03125
+auroc age 90 to 99,Student fp32 none,EchoNext-Mini fp32 none,"[0.03887, 0.03193, 0.023, 0.03312, 0.02756, 0.04739]",0,6,0.03125
+ece,Student fp32 recalibrated,Student fp32 none,"[-0.02229, -0.03061, -0.00694, -0.02694, -0.02156, -0.03191]",6,0,0.03125
+ece,Student fp16 recalibrated,Student fp16 none,"[-0.02226, -0.03063, -0.00657, -0.02676, -0.02206, -0.03213]",6,0,0.03125
+ece,Student int8 recalibrated,Student int8 none,"[-0.02258, -0.03457, -0.02708, -0.03088, -0.01977, -0.03299]",6,0,0.03125
