@@ -6,7 +6,10 @@ import pytest
 
 from scipy.special import expit
 
-from compress_ecg.audit import flip_rate, recalibrate, sensitivity
+from compress_ecg.audit import (
+    cutoff_for_sensitivity, flip_rate, plot_shd_calibration, recalibrate, sensitivity,
+)
+from compress_ecg.data import LABEL_COLUMNS, SHD_INDEX
 from compress_ecg.predictions import PredictionRun
 
 
@@ -101,3 +104,35 @@ def test_recalibrate_rejects_reversed_splits_and_mismatched_models():
     test.manifest["model"] = "teacher"
     with pytest.raises(ValueError, match="same model"):
         recalibrate(val, test)
+
+
+def test_cutoff_reaches_the_target_sensitivity_at_the_highest_cutoff():
+    labels = np.array([1, 1, 1, 1, 0, 0])
+    probs = np.array([0.9, 0.8, 0.4, 0.2, 0.7, 0.1])
+    cutoff = cutoff_for_sensitivity(labels, probs, 0.75)
+    assert cutoff == pytest.approx(0.4)
+    assert sensitivity(labels, probs, cutoff) == pytest.approx(0.75)
+
+
+def test_cutoff_needs_positives_and_a_valid_target():
+    with pytest.raises(ValueError):
+        cutoff_for_sensitivity([0, 0], [0.2, 0.3], 0.9)
+    with pytest.raises(ValueError):
+        cutoff_for_sensitivity([1], [0.2], 1.5)
+
+
+def test_calibration_dots_sit_at_each_bins_mean_predicted_risk():
+    # Every SHD probability sits low in its bin, so the bin center and the mean differ.
+    probs = np.array([0.01, 0.02, 0.51, 0.52])
+    labels = np.zeros((4, len(LABEL_COLUMNS)))
+    labels[:, SHD_INDEX] = [0, 0, 1, 1]
+    arrays = {
+        "logits": np.zeros_like(labels), "labels": labels,
+        "probabilities": np.tile(probs[:, None], (1, len(LABEL_COLUMNS))),
+        "label_mask": np.ones_like(labels, dtype=bool), "row_id": np.arange(4),
+    }
+    run = PredictionRun(arrays, pd.DataFrame(), {"split": "val", "model": "student"}, {})
+
+    _, ax = plot_shd_calibration(run, bins=2)
+
+    np.testing.assert_allclose(ax.collections[0].get_offsets()[:, 0], [0.015, 0.515])

@@ -69,6 +69,31 @@ def flip_rate(
     return float((original != compressed).mean()) if original.size else None
 
 
+def cutoff_for_sensitivity(labels: np.ndarray, probabilities: np.ndarray, target: float) -> float:
+    """
+    Return the highest cutoff whose sensitivity is at least the target.
+
+    Args:
+        labels: One binary label per patient, with missing labels already removed.
+        probabilities: One predicted probability per patient, in the same order.
+        target: The share of positives to flag, between 0 and 1.
+
+    Returns:
+        A cutoff such that flagging probabilities at or above it reaches the target.
+
+    Raises:
+        ValueError: When the target is outside 0 to 1 or there are no positives.
+    """
+    if not 0 < target <= 1:
+        raise ValueError("target must be above 0 and at most 1")
+    labels = np.asarray(labels)
+    positives = np.sort(np.asarray(probabilities)[labels == 1])[::-1]
+    if positives.size == 0:
+        raise ValueError("expected at least one positive label")
+    needed = int(np.ceil(target * positives.size))
+    return float(positives[needed - 1])
+
+
 def _adaptive_calibration_error(
     y: np.ndarray,
     probabilities: np.ndarray,
@@ -614,7 +639,8 @@ def plot_shd_calibration(
         linewidth=2,
         label="SHD calibration",
     )
-    ax.scatter(bin_centers[valid], observed[valid], s=20, alpha=0.8)
+    # Each dot sits at its bin's mean predicted risk, so it lies on the line above.
+    ax.scatter(predicted[valid], observed[valid], s=20, alpha=0.8)
     ax.legend(loc="lower right", fontsize="small")
     ax.grid(alpha=0.2)
     ax.set_xlim(0, 1)
