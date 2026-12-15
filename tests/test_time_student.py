@@ -34,6 +34,7 @@ def test_mini_is_timed_without_a_student_checkpoint(data_dir, tmp_path, load_scr
 
     result = json.loads(output.read_text())
     assert (result["model"], result["checkpoint"], result["parameters"]) == ("mini", str(weights), 96)
+    assert result["inputs"] == "random"
     assert [row["batch_size"] for row in result["rows"]] == [1, 2]
 
 

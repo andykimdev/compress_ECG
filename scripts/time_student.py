@@ -16,13 +16,11 @@ import json
 from pathlib import Path
 
 import torch
-from torch.utils.data import DataLoader
 
 from compress_ecg.baseline import DEFAULT_MINI_DIR, MINI_CHECKPOINT, load_mini
-from compress_ecg.data import EchoNextDataset
-from compress_ecg.predictions import run_manifest, sha256_file
+from compress_ecg.predictions import code_version, sha256_file
 from compress_ecg.student import load_student
-from compress_ecg.timing import forward_seconds, timing_summary
+from compress_ecg.timing import TIMING_INPUTS, forward_seconds, timing_inputs, timing_summary
 
 DTYPES = {"fp32": torch.float32, "fp16": torch.float16}
 TIMED = (
@@ -47,7 +45,8 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--checkpoint", help="best_student.pt from run_student.py, needed for --model student")
     parser.add_argument("--mini-dir", type=Path, default=DEFAULT_MINI_DIR)
     parser.add_argument("--data-dir", help="Defaults to ECHONEXT_DIR, then data/echonext/1.1.1")
-    parser.add_argument("--split", default="val", choices=("train", "val"), help="ECGs that fill the batches")
+    parser.add_argument("--inputs", default="random", choices=TIMING_INPUTS,
+                        help="Fill the batches with random numbers, as the CPU benchmark does, or with a split's ECGs")
     parser.add_argument("--device", default="cpu", help="cpu or cuda")
     parser.add_argument("--batch-sizes", type=int, nargs="+", default=[1, 8, 64, 256])
     parser.add_argument("--precisions", nargs="+", default=["fp32"], choices=tuple(DTYPES))
@@ -60,12 +59,7 @@ def main(argv: list[str] | None = None) -> None:
         parser.error("--checkpoint is required for --model student")
     checkpoint = args.checkpoint if args.model == "student" else str(Path(args.mini_dir) / MINI_CHECKPOINT)
 
-    dataset = EchoNextDataset(args.data_dir, args.split)
-    if max(args.batch_sizes) > len(dataset):
-        raise SystemExit(
-            f"The {args.split} split has {len(dataset)} ECGs, fewer than batch size {max(args.batch_sizes)}"
-        )
-    batch = next(iter(DataLoader(dataset, batch_size=max(args.batch_sizes), shuffle=False)))
+    waveforms, tabulars = timing_inputs(args.inputs, max(args.batch_sizes), data_dir=args.data_dir)
     device = torch.device(args.device)
     on_gpu = device.type == "cuda"
 
@@ -77,7 +71,7 @@ def main(argv: list[str] | None = None) -> None:
         else:
             model = load_student(args.checkpoint, mini_dir=args.mini_dir, device=args.device).to(dtype)
         for batch_size in args.batch_sizes:
-            waveform, tabular = (batch[key][:batch_size].to(device, dtype) for key in ("waveform", "tabular"))
+            waveform, tabular = (values[:batch_size].to(device, dtype) for values in (waveforms, tabulars))
             if on_gpu:
                 torch.cuda.reset_peak_memory_stats(device)
             with torch.inference_mode():
@@ -92,11 +86,10 @@ def main(argv: list[str] | None = None) -> None:
                 "peak_gpu_memory_bytes": torch.cuda.max_memory_allocated(device) if on_gpu else None,
             })
 
-    manifest = run_manifest(args.model, dataset)
     result = {
         "model": args.model, "checkpoint": checkpoint, "checkpoint_sha256": sha256_file(checkpoint),
         "parameters": sum(parameter.numel() for parameter in model.parameters()),
-        "code": manifest["code"], "torch": manifest["versions"]["torch"], "split": args.split,
+        "code": code_version(), "torch": torch.__version__, "inputs": args.inputs,
         "device": args.device, "gpu": torch.cuda.get_device_name(device) if on_gpu else None,
         "warmup": args.warmup, "repeats": args.repeats, "timed": TIMED, "peak_gpu_memory": MEMORY,
         "rows": rows,

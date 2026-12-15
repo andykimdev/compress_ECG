@@ -2,6 +2,7 @@
 Time a model's forward pass on batches that are already in memory.
 
 Purpose:
+- Build the batch to time, from random numbers or from real ECGs.
 - Measure how long each forward pass takes, after warm-up calls.
 - Summarize the timings as time per ECG and ECGs per second.
 
@@ -18,9 +19,41 @@ from collections.abc import Callable, Sequence
 import numpy as np
 import torch
 from torch import nn
+from torch.utils.data import DataLoader
+
+from .data import EchoNextDataset
+from .profiling import synthetic_inputs
 
 # Percentiles that bound the middle 90 percent of the timings.
 SPREAD = (5, 95)
+# random is the input of the CPU benchmark, so it is what the final speed table uses.
+TIMING_INPUTS = ("random", "val", "train")
+
+
+def timing_inputs(
+    source: str, batch_size: int, *, data_dir: str | None = None,
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """
+    Return one batch to time a model on.
+
+    Args:
+        source: random for the CPU benchmark's random ECGs, or the split whose first ECGs to use.
+        batch_size: Number of ECGs in the batch.
+        data_dir: Folder of the dataset. Only read when source is a split.
+
+    Returns:
+        Waveform float32 [batch, 12, 2500] and tabular float32 [batch, 7].
+
+    Raises:
+        ValueError: When the split has fewer ECGs than the batch.
+    """
+    if source == "random":
+        return synthetic_inputs(batch_size)
+    dataset = EchoNextDataset(data_dir, source)
+    if batch_size > len(dataset):
+        raise ValueError(f"The {source} split has {len(dataset)} ECGs, fewer than batch size {batch_size}")
+    batch = next(iter(DataLoader(dataset, batch_size=batch_size, shuffle=False)))
+    return batch["waveform"], batch["tabular"]
 
 
 def forward_seconds(

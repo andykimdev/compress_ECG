@@ -163,7 +163,8 @@ def sha256_file(path: str | Path) -> str:
     return digest.hexdigest()
 
 
-def _code_version() -> dict:
+def code_version() -> dict:
+    """Return the git commit of this code and whether files differ from it, or None for both outside git."""
     root = Path(__file__).resolve().parents[2]
     try:
         commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
@@ -190,7 +191,7 @@ def run_manifest(model_name: str, dataset: EchoNextDataset, *, data_version: str
     holdout = {"fraction": dataset.holdout_fraction, "seed": dataset.holdout_seed}
     return {
         "model": model_name,
-        "code": _code_version(),
+        "code": code_version(),
         "data_version": data_version,
         "data_dir": str(dataset.root),
         "metadata_sha256": sha256_file(find_metadata_file(dataset.root)),

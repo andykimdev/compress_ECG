@@ -12,8 +12,9 @@ import pytest
 import torch
 from torch import nn
 
-from compress_ecg.data import LABEL_COLUMNS
-from compress_ecg.timing import forward_seconds, timing_summary
+from compress_ecg.data import LABEL_COLUMNS, EchoNextDataset
+from compress_ecg.profiling import synthetic_inputs
+from compress_ecg.timing import forward_seconds, timing_inputs, timing_summary
 
 WAVEFORM = torch.zeros(4, 12, 2500)
 TABULAR = torch.zeros(4, 7)
@@ -112,6 +113,22 @@ def test_summary_refuses_bad_inputs(seconds, batch_size, message):
         timing_summary(seconds, batch_size=batch_size)
 
 
+def test_random_inputs_match_the_cpu_benchmark_and_need_no_data():
+    waveform, tabular = timing_inputs("random", 3, data_dir="/no/such/folder")
+
+    expected_waveform, expected_tabular = synthetic_inputs(3)
+    assert torch.equal(waveform, expected_waveform)
+    assert torch.equal(tabular, expected_tabular)
+
+
+def test_split_inputs_are_the_first_ecgs_of_that_split(data_dir):
+    waveform, tabular = timing_inputs("val", 2, data_dir=data_dir)
+
+    dataset = EchoNextDataset(data_dir, "val")
+    assert torch.equal(waveform, torch.stack([dataset[0]["waveform"], dataset[1]["waveform"]]))
+    assert torch.equal(tabular, torch.stack([dataset[0]["tabular"], dataset[1]["tabular"]]))
+
+
 class ZeroModel(nn.Module):
     """Return zero logits in the shared call format."""
 
@@ -136,7 +153,7 @@ def run_command(load_script, monkeypatch, data_dir, tmp_path, *extra: str) -> di
 def test_command_writes_one_row_per_precision_and_batch_size(load_script, monkeypatch, data_dir, tmp_path):
     saved = run_command(load_script, monkeypatch, data_dir, tmp_path, "--batch-sizes", "1", "4", "--code-commit", "abc123")
 
-    assert (saved["split"], saved["device"], saved["gpu"], saved["warmup"]) == ("val", "cpu", None, 0)
+    assert (saved["inputs"], saved["device"], saved["gpu"], saved["warmup"]) == ("random", "cpu", None, 0)
     assert saved["code"]["commit"] == "abc123"
     # SHA-256 of the 16 bytes written above, from shasum on the command line.
     assert saved["checkpoint_sha256"] == "becdb1ed3bbc3a63808c20e1fc2695a73b1c61ceee7a4b219680d6e32a6a4db5"
@@ -148,8 +165,8 @@ def test_command_writes_one_row_per_precision_and_batch_size(load_script, monkey
 
 def test_command_refuses_a_batch_larger_than_the_split(load_script, monkeypatch, data_dir, tmp_path):
     # The small dataset has 6 Validation ECGs.
-    with pytest.raises(SystemExit, match="6 ECGs"):
-        run_command(load_script, monkeypatch, data_dir, tmp_path, "--batch-sizes", "7")
+    with pytest.raises(ValueError, match="6 ECGs"):
+        run_command(load_script, monkeypatch, data_dir, tmp_path, "--inputs", "val", "--batch-sizes", "7")
 
 
 def test_step_summary_splits_waiting_from_computing():
