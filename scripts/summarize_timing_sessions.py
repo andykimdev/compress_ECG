@@ -5,8 +5,13 @@ Combine repeated timing sessions into a median and a range for every model and s
 Purpose:
 - Read CPU benchmark CSVs from scripts/benchmark_cpu.py and GPU JSON files from
   scripts/time_student.py and scripts/time_teacher.py, one file per session.
-- Write one row per model, device, hardware, batch size, and thread count with the median,
-  lowest, and highest ms per ECG across sessions, so sessions on different GPUs never mix.
+- Write one row per model, device, hardware, input, batch size, and thread count with the
+  median, lowest, and highest ms per ECG across sessions, so sessions on different GPUs or on
+  random and real ECGs never mix.
+
+Special Notes:
+- Each session counts as its median timed call, on CPU and GPU alike, so one slow call does not
+  move a number.
 """
 
 import argparse
@@ -20,8 +25,12 @@ def cpu_rows(paths: list[Path]) -> pd.DataFrame:
     """Return one row per CPU measurement, tagged with its session file."""
     frames = []
     for path in paths:
-        frame = pd.read_csv(path)[["model", "batch_size", "cpu_threads", "latency_ms_per_ecg"]]
-        frames.append(frame.assign(device="cpu", hardware="cpu", session=path.name))
+        frame = pd.read_csv(path)
+        # latency_ms_per_ecg in these files is the mean call, so divide the median call instead.
+        ms_per_ecg = frame["latency_p50_ms"] / frame["batch_size"]
+        frames.append(frame[["model", "batch_size", "cpu_threads"]].assign(
+            ms_per_ecg=ms_per_ecg, device="cpu", hardware="cpu", inputs="random", session=path.name,
+        ))
     return pd.concat(frames, ignore_index=True)
 
 
@@ -30,17 +39,19 @@ def gpu_rows(paths: list[Path]) -> pd.DataFrame:
     rows = []
     for path in paths:
         result = json.loads(path.read_text())
+        # Files from before the inputs setting name the split their ECGs came from.
+        inputs = result["inputs"] if "inputs" in result else result["split"]
         for row in result["rows"]:
             rows.append({"model": f"{result['model']}_{row['precision']}", "batch_size": row["batch_size"],
-                         "cpu_threads": None, "latency_ms_per_ecg": row["ms_per_ecg"],
-                         "device": "gpu", "hardware": result.get("gpu"), "session": path.name})
+                         "cpu_threads": None, "ms_per_ecg": row["ms_per_ecg"], "device": "gpu",
+                         "hardware": result.get("gpu"), "inputs": inputs, "session": path.name})
     return pd.DataFrame(rows)
 
 
 def summarize(rows: pd.DataFrame) -> pd.DataFrame:
     """Return the median, lowest, and highest ms per ECG per model and setting."""
-    keys = ["device", "hardware", "model", "batch_size", "cpu_threads"]
-    grouped = rows.groupby(keys, dropna=False)["latency_ms_per_ecg"]
+    keys = ["device", "hardware", "inputs", "model", "batch_size", "cpu_threads"]
+    grouped = rows.groupby(keys, dropna=False)["ms_per_ecg"]
     table = grouped.agg(sessions="count", median_ms_per_ecg="median", min_ms_per_ecg="min", max_ms_per_ecg="max")
     return table.reset_index()
 

@@ -1,29 +1,37 @@
-device,hardware,model,batch_size,cpu_threads,sessions,median_ms_per_ecg,min_ms_per_ecg,max_ms_per_ecg
-cpu,cpu,mini_fp32,1,4.0,3,4.2121,3.3554,4.2643
-cpu,cpu,mini_fp32,8,4.0,3,1.1145,1.1038,1.1199
-cpu,cpu,student_fp16,1,4.0,3,7.5325,7.5268,7.5464
-cpu,cpu,student_fp16,8,4.0,3,1.8615,1.8479,2.0029
-cpu,cpu,student_fp32,1,4.0,3,1.6112,1.6096,1.7983
-cpu,cpu,student_fp32,8,4.0,3,0.6008,0.5621,0.6142
-cpu,cpu,student_fp32_onnx,1,4.0,3,0.3257,0.3239,0.3538
-cpu,cpu,student_fp32_onnx,8,4.0,3,0.164,0.1639,0.1869
-cpu,cpu,student_int8_onnx,1,4.0,3,0.5266,0.5235,0.6797
-cpu,cpu,student_int8_onnx,8,4.0,3,0.3254,0.3245,0.3296
-cpu,cpu,teacher_fp32,1,4.0,3,219.7801,217.4485,220.5872
-cpu,cpu,teacher_fp32,8,4.0,3,212.6648,211.146,218.9422
-gpu,NVIDIA A100 80GB PCIe,mini_fp32,1,,3,2.0519,1.9737,2.0877
-gpu,NVIDIA A100 80GB PCIe,mini_fp32,256,,3,0.0156,0.0156,0.0156
-gpu,NVIDIA A100 80GB PCIe,student_fp16,1,,3,4.4085,4.401,4.4713
-gpu,NVIDIA A100 80GB PCIe,student_fp16,256,,3,0.009,0.009,0.0095
-gpu,NVIDIA A100 80GB PCIe,student_fp32,1,,3,1.8324,1.7944,1.8386
-gpu,NVIDIA A100 80GB PCIe,student_fp32,256,,3,0.0097,0.0097,0.0117
-gpu,NVIDIA A100 80GB PCIe,teacher_fp32,1,,3,8.8552,8.8527,8.8567
-gpu,NVIDIA A100 80GB PCIe,teacher_fp32,256,,3,3.4193,3.4073,3.4222
-gpu,NVIDIA RTX PRO 6000 Blackwell Server Edition,mini_fp32,1,,3,2.1239,2.1124,2.126
-gpu,NVIDIA RTX PRO 6000 Blackwell Server Edition,mini_fp32,256,,3,0.0084,0.0084,0.0084
-gpu,NVIDIA RTX PRO 6000 Blackwell Server Edition,student_fp16,1,,3,3.5912,3.5822,3.6535
-gpu,NVIDIA RTX PRO 6000 Blackwell Server Edition,student_fp16,256,,3,0.0098,0.0098,0.01
-gpu,NVIDIA RTX PRO 6000 Blackwell Server Edition,student_fp32,1,,3,1.8435,1.842,1.8794
-gpu,NVIDIA RTX PRO 6000 Blackwell Server Edition,student_fp32,256,,3,0.0077,0.0077,0.0078
-gpu,NVIDIA RTX PRO 6000 Blackwell Server Edition,teacher_fp32,1,,3,5.4917,5.491,5.5019
-gpu,NVIDIA RTX PRO 6000 Blackwell Server Edition,teacher_fp32,256,,3,1.2012,1.1929,1.2081
+device,hardware,inputs,model,batch_size,cpu_threads,sessions,median_ms_per_ecg,min_ms_per_ecg,max_ms_per_ecg
+cpu,cpu,random,mini_fp32,1,4.0,3,3.4612,3.354,3.52
+cpu,cpu,random,mini_fp32,8,4.0,3,1.0834,1.081,1.1138
+cpu,cpu,random,student_fp16,1,4.0,3,7.5299,7.5244,7.5394
+cpu,cpu,random,student_fp16,8,4.0,3,1.8481,1.8454,2.009
+cpu,cpu,random,student_fp32,1,4.0,3,1.6126,1.6085,1.8998
+cpu,cpu,random,student_fp32,8,4.0,3,0.6144,0.5613,0.6263
+cpu,cpu,random,student_fp32_onnx,1,4.0,3,0.3246,0.3229,0.3607
+cpu,cpu,random,student_fp32_onnx,8,4.0,3,0.1636,0.1636,0.1927
+cpu,cpu,random,student_int8_onnx,1,4.0,3,0.5257,0.5235,0.6783
+cpu,cpu,random,student_int8_onnx,8,4.0,3,0.3246,0.3246,0.3255
+cpu,cpu,random,teacher_fp32,1,4.0,3,217.8801,217.4234,220.7917
+cpu,cpu,random,teacher_fp32,8,4.0,3,214.5176,210.4391,214.9645
+gpu,NVIDIA A100 80GB PCIe,val,mini_fp32,1,,3,2.0519,1.9737,2.0877
+gpu,NVIDIA A100 80GB PCIe,val,mini_fp32,256,,3,0.0156,0.0156,0.0156
+gpu,NVIDIA A100 80GB PCIe,val,student_fp16,1,,3,4.4085,4.401,4.4713
+gpu,NVIDIA A100 80GB PCIe,val,student_fp16,256,,3,0.009,0.009,0.0095
+gpu,NVIDIA A100 80GB PCIe,val,student_fp32,1,,3,1.8324,1.7944,1.8386
+gpu,NVIDIA A100 80GB PCIe,val,student_fp32,256,,3,0.0097,0.0097,0.0117
+gpu,NVIDIA A100 80GB PCIe,val,teacher_fp32,1,,3,8.8552,8.8527,8.8567
+gpu,NVIDIA A100 80GB PCIe,val,teacher_fp32,256,,3,3.4193,3.4073,3.4222
+gpu,NVIDIA RTX PRO 6000 Blackwell Server Edition,random,mini_fp32,1,,3,2.1587,2.0918,2.1984
+gpu,NVIDIA RTX PRO 6000 Blackwell Server Edition,random,mini_fp32,256,,3,0.0085,0.0084,0.0087
+gpu,NVIDIA RTX PRO 6000 Blackwell Server Edition,random,student_fp16,1,,3,3.5261,3.5232,3.615
+gpu,NVIDIA RTX PRO 6000 Blackwell Server Edition,random,student_fp16,256,,3,0.0096,0.0094,0.0098
+gpu,NVIDIA RTX PRO 6000 Blackwell Server Edition,random,student_fp32,1,,3,1.8078,1.7983,1.8726
+gpu,NVIDIA RTX PRO 6000 Blackwell Server Edition,random,student_fp32,256,,3,0.0075,0.0075,0.0077
+gpu,NVIDIA RTX PRO 6000 Blackwell Server Edition,random,teacher_fp32,1,,3,5.4889,5.4683,5.4907
+gpu,NVIDIA RTX PRO 6000 Blackwell Server Edition,random,teacher_fp32,256,,3,1.2043,1.1915,1.2086
+gpu,NVIDIA RTX PRO 6000 Blackwell Server Edition,val,mini_fp32,1,,9,2.0985,2.0655,2.4998
+gpu,NVIDIA RTX PRO 6000 Blackwell Server Edition,val,mini_fp32,256,,9,0.0084,0.0081,0.0086
+gpu,NVIDIA RTX PRO 6000 Blackwell Server Edition,val,student_fp16,1,,9,3.5525,3.5077,3.6535
+gpu,NVIDIA RTX PRO 6000 Blackwell Server Edition,val,student_fp16,256,,9,0.0098,0.0094,0.0118
+gpu,NVIDIA RTX PRO 6000 Blackwell Server Edition,val,student_fp32,1,,9,1.8359,1.781,1.8794
+gpu,NVIDIA RTX PRO 6000 Blackwell Server Edition,val,student_fp32,256,,9,0.0076,0.0075,0.0078
+gpu,NVIDIA RTX PRO 6000 Blackwell Server Edition,val,teacher_fp32,1,,9,5.4869,5.4812,5.5019
+gpu,NVIDIA RTX PRO 6000 Blackwell Server Edition,val,teacher_fp32,256,,9,1.2019,1.1917,1.2095

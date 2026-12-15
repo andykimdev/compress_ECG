@@ -37,14 +37,14 @@ def comparison_rows():
 
 
 def timing_rows():
-    """CPU rows for every model and GPU rows for the four PyTorch models."""
+    """Rows on random ECGs for every model on CPU and the four PyTorch models on GPU."""
     rows = []
     for device, hardware, batches, models in (
         ("cpu", "cpu", (1, 8), TIMED), ("gpu", "NVIDIA RTX PRO 6000", (1, 256), TIMED[:4]),
     ):
         for model in models:
-            rows += [(device, hardware, model, batch, 2.5, 2.0, 3.0) for batch in batches]
-    names = ["device", "hardware", "model", "batch_size",
+            rows += [(device, hardware, "random", model, batch, 2.5, 2.0, 3.0) for batch in batches]
+    names = ["device", "hardware", "inputs", "model", "batch_size",
              "median_ms_per_ecg", "min_ms_per_ecg", "max_ms_per_ecg"]
     return pd.DataFrame(rows, columns=names)
 
@@ -87,6 +87,18 @@ def test_cost_figure_marks_gpu_times_of_onnx_models_as_not_measured(load_script)
     text = drawn_text(figure)
     assert text.count("not measured") == 4
     assert text[:6] == ["361.5 MB", "4.20 MB", "0.42 MB", "0.21 MB", "0.42 MB", "0.11 MB"]
+
+
+def test_cost_figure_leaves_out_times_on_validation_ecgs(load_script):
+    script = load_script("plot_final_results")
+    times = timing_rows()
+    on_validation = times[times["device"] == "gpu"].assign(inputs="val", median_ms_per_ecg=9.0)
+
+    figure = script.cost_figure(pd.concat([on_validation, times]), size_rows())
+
+    text = " ".join(drawn_text(figure))
+    assert "2.50" in text
+    assert "9.00" not in text
 
 
 def test_a_missing_result_row_is_an_error(load_script):

@@ -1,0 +1,64 @@
+{
+  "model": "student",
+  "checkpoint": "checkpoints/student/final/student_hlw0.25_s42/best_student.pt",
+  "checkpoint_sha256": "1790715041db5a7bc30941207a57237584725c9961e4664a5cde65e6be5c48a3",
+  "parameters": 104436,
+  "code": {
+    "commit": "5a71a900a9380e2a41ddef83478bc7354379353a",
+    "dirty": false
+  },
+  "torch": "2.14.1+cu130",
+  "inputs": "random",
+  "device": "cuda",
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+  "warmup": 10,
+  "repeats": 50,
+  "timed": "The model's forward pass on a batch that is already on the device. Reading from disk and data loading are not timed.",
+  "peak_gpu_memory": "Bytes from torch.cuda.max_memory_allocated over the warm-up and timed calls of one row. The model's weights and the input batch are included.",
+  "rows": [
+    {
+      "precision": "fp32",
+      "batch_size": 1,
+      "repeats": 50,
+      "ms_per_batch": 1.7983,
+      "ms_per_ecg": 1.7983,
+      "ms_per_ecg_p5": 1.7814,
+      "ms_per_ecg_p95": 1.8176,
+      "ecgs_per_second": 556.0761,
+      "peak_gpu_memory_bytes": 34362368
+    },
+    {
+      "precision": "fp32",
+      "batch_size": 256,
+      "repeats": 50,
+      "ms_per_batch": 1.9255,
+      "ms_per_ecg": 0.0075,
+      "ms_per_ecg_p5": 0.0075,
+      "ms_per_ecg_p95": 0.0076,
+      "ecgs_per_second": 132955.5912,
+      "peak_gpu_memory_bytes": 84971520
+    },
+    {
+      "precision": "fp16",
+      "batch_size": 1,
+      "repeats": 50,
+      "ms_per_batch": 3.5261,
+      "ms_per_ecg": 3.5261,
+      "ms_per_ecg_p5": 3.5008,
+      "ms_per_ecg_p95": 3.5628,
+      "ecgs_per_second": 283.6027,
+      "peak_gpu_memory_bytes": 252307968
+    },
+    {
+      "precision": "fp16",
+      "batch_size": 256,
+      "repeats": 50,
+      "ms_per_batch": 2.4626,
+      "ms_per_ecg": 0.0096,
+      "ms_per_ecg_p5": 0.0095,
+      "ms_per_ecg_p95": 0.0097,
+      "ecgs_per_second": 103956.2157,
+      "peak_gpu_memory_bytes": 70984192
+    }
+  ]
+}

@@ -226,7 +226,7 @@ def calibration_figure(test: pd.DataFrame, tests: pd.DataFrame) -> Figure:
 
 def cost_figure(times: pd.DataFrame, sizes: pd.DataFrame) -> Figure:
     """
-    Draw weight size and time per ECG on the EPYC 9654 CPU and the RTX PRO 6000.
+    Draw weight size and time per random ECG on the EPYC 9654 CPU and the RTX PRO 6000.
 
     Args:
         times: Rows of results/profiling/timing_sessions.csv.
@@ -247,7 +247,7 @@ def cost_figure(times: pd.DataFrame, sizes: pd.DataFrame) -> Figure:
         (grid[2][0], "gpu", 1, "RTX PRO 6000, one at a time (ms per ECG)"),
         (grid[2][1], "gpu", 256, "RTX PRO 6000, 256 at a time (ms per ECG)"),
     ):
-        chosen = times[(times["device"] == device) & (times["batch_size"] == batch)]
+        chosen = times[(times["device"] == device) & (times["batch_size"] == batch) & (times["inputs"] == "random")]
         if device == "gpu":
             chosen = chosen[chosen["hardware"].str.contains("RTX PRO 6000")]
         chosen = chosen.set_index("model")[["median_ms_per_ecg", "min_ms_per_ecg", "max_ms_per_ecg"]]
@@ -286,7 +286,7 @@ def cost_figure(times: pd.DataFrame, sizes: pd.DataFrame) -> Figure:
         "Significance: speed has 3 repeats, too few for a\n"
         "p-value. A time counts as different from Student\n"
         "FP32 when their ranges do not overlap.\n"
-        + ("All do, in every panel." if not overlapping else "Exceptions are marked."),
+        + ("All count as different." if not overlapping else "Exceptions are marked."),
         (0.05, 0.5), xycoords="axes fraction", va="center", fontsize=13, color=MUTED,
     )
     figure.suptitle("Cost", x=0.01, ha="left", fontsize=18, fontweight="bold")
