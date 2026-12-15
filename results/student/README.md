@@ -78,7 +78,10 @@ warm-up, and repeat count, and each `profiler_*.txt` file holds the PyTorch Prof
 same GPU model on the lab server, an NVIDIA RTX PRO 6000, with 10 warm-up and 50 timed calls per batch size, and both time only the
 forward pass on a batch already on the GPU.
 
-### Final timing on one GPU
+The repeated sessions behind the final speed table, on random ECGs, are in
+[`FINAL_RESULTS.md`](../../FINAL_RESULTS.md). The two sections below each describe one earlier session.
+
+### One GPU session on Validation ECGs
 
 On Dec 10 every model was timed in one session on the same lab GPU, an NVIDIA RTX PRO 6000, with
 `scripts/time_student.py` and `scripts/time_teacher.py`. The files are `final_speed_gpu.json`
@@ -96,7 +99,7 @@ for the final Student (seed 42),
 
 INT8 runs in ONNX Runtime on the CPU, so it is timed in the CPU benchmark instead.
 
-### Final timing on one CPU
+### One CPU session on synthetic ECGs
 
 On Dec 13 every model was timed on 4 pinned cores of the lab server's AMD EPYC 9654 CPU, with no
 GPU visible, by `scripts/benchmark_cpu.py`. The files are
