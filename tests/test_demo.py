@@ -83,9 +83,9 @@ def test_facts_pair_each_models_test_auroc_with_its_parameter_count(tmp_path):
     write_results(tmp_path)
 
     assert load_facts(tmp_path) == {
-        "teacher": {"name": "Teacher", "auroc": 90.0, "parameters": 3000},
-        "mini": {"name": "EchoNext-Mini", "auroc": 70.0, "parameters": 700},
-        "student": {"name": "Student", "auroc": 80.0, "parameters": 500},
+        "teacher": {"name": "Foundation Model", "auroc": 90.0, "parameters": 3000},
+        "mini": {"name": "FDA Approved Model", "auroc": 70.0, "parameters": 700},
+        "student": {"name": "HPML Goat\u2019s Model", "auroc": 80.0, "parameters": 500},
     }
 
 

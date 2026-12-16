@@ -22,11 +22,11 @@ import pandas as pd
 import torch
 from torch import nn
 
-# Demo key to the model's name in estimates.csv and in the CPU benchmark files.
+# Demo key to the name on screen, then the model's name in estimates.csv and in the CPU benchmark files.
 MODELS = {
-    "teacher": ("Teacher", "teacher_fp32"),
-    "mini": ("EchoNext-Mini", "mini_fp32"),
-    "student": ("Student", "student_fp32"),
+    "teacher": ("Foundation Model", "Teacher", "teacher_fp32"),
+    "mini": ("FDA Approved Model", "EchoNext-Mini", "mini_fp32"),
+    "student": ("HPML Goat\u2019s Model", "Student", "student_fp32"),
 }
 
 
@@ -143,7 +143,7 @@ def load_facts(results_dir: str | Path) -> dict[str, dict]:
         results_dir: The repository's results folder.
 
     Returns:
-        Demo key to name, auroc (times 100), and parameters, in the order the page shows them.
+        Demo key to name (as shown on screen), auroc (times 100), and parameters, in the order the page shows them.
 
     Raises:
         ValueError: When the files do not agree on exactly one value for a model.
@@ -164,9 +164,9 @@ def load_facts(results_dir: str | Path) -> dict[str, dict]:
 
     return {
         key: {
-            "name": name,
+            "name": label,
             "auroc": one(overall, name, "estimate") * 100,
             "parameters": int(one(benchmarks, benchmark_name, "parameter_count")),
         }
-        for key, (name, benchmark_name) in MODELS.items()
+        for key, (label, name, benchmark_name) in MODELS.items()
     }

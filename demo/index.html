@@ -52,7 +52,7 @@
   .lanes li { position: relative; transition: opacity .7s var(--ease); }
   .lanes li.hidden { opacity: 0; }
   .lanes li > * { position: absolute; top: calc(6.2 * var(--u)); transform: translateY(-50%); }
-  .name { font-size: calc(2.3 * var(--u)); font-weight: 600; letter-spacing: -.01em; }
+  .name { max-width: calc(17 * var(--u)); font-size: calc(2.3 * var(--u)); line-height: 1.15; font-weight: 600; letter-spacing: -.01em; text-wrap: balance; }
 
   .stage .heads { grid-template-columns: calc(20 * var(--u)) 1fr 1fr calc(16 * var(--u)); text-align: center; }
   .stage .heads span:first-child { grid-column: 2; }
@@ -71,7 +71,9 @@
     color: var(--ink); font-variant-numeric: tabular-nums;
   }
   .stage .heads, .rate, .speed { transition: opacity .6s var(--ease); }
-  [data-scene="sizes"] .heads, [data-scene="sizes"] .rate, [data-scene="sizes"] .speed { opacity: 0; pointer-events: none; }
+  [data-scene="sizes"] .heads { opacity: 0; }
+  /* The speeds are the payoff, so they and the speed switch wait until the flow has reached full speed. */
+  body:not([data-full]) .rate, body:not([data-full]) .speed { opacity: 0; visibility: hidden; }
 
   .foot { position: absolute; left: var(--margin); right: var(--margin); bottom: calc(2 * var(--u)); height: calc(3.4 * var(--u)); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; font-size: var(--small); color: var(--quiet); }
   .forward { grid-column: 3; justify-self: end; transition: opacity .4s var(--ease); }
@@ -79,13 +81,12 @@
   .speed { grid-column: 2; display: flex; padding: calc(.25 * var(--u)); border-radius: 99em; background: #f0f0f2; }
   .speed button { padding: .45em 1.2em; border-radius: 99em; color: var(--ink); transition: background .25s; }
   .speed button[aria-pressed="true"] { background: #fff; box-shadow: 0 calc(.05 * var(--u)) calc(.25 * var(--u)) rgba(0, 0, 0, .16); }
-  [data-timing] .forward { opacity: 0; pointer-events: none; }
-  [data-timing] { cursor: none; }
+  [data-waiting] .forward { opacity: 0; pointer-events: none; }
 
   .summary .heads, .rows li { grid-template-columns: calc(27 * var(--u)) repeat(3, 1fr); text-align: right; }
   .summary .heads span:first-child { grid-column: 2; }
   .rows li { display: grid; align-items: center; border-top: 1px solid #e3e3e6; }
-  .rows .name { text-align: left; font-size: calc(2.9 * var(--u)); }
+  .rows .name { max-width: calc(22 * var(--u)); text-align: left; font-size: calc(2.9 * var(--u)); }
   .rows p:not(.name) { font-size: calc(5.4 * var(--u)); font-weight: 600; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
 
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
@@ -105,7 +106,7 @@
     <canvas aria-hidden="true"></canvas>
     <ol class="lanes"></ol>
     <div class="foot">
-      <p class="note" role="status"></p>
+      <p class="note"></p>
       <div class="speed" role="group" aria-label="Speed">
         <button type="button" data-speed="slow">Slow motion</button><button type="button" data-speed="real">Real speed</button>
       </div>
@@ -121,17 +122,24 @@
 </main>
 
 <script>
+/* The flow starts this many times slower than real, then speeds up to real over the ramp. */
 const SLOWDOWN = 100;
-const PAUSE_BETWEEN_TURNS_MS = 300;
-const REVEAL_EVERY_MS = 1100;
+const RAMP_SECONDS = 5;
+const PAUSE_BETWEEN_TURNS_MS = 150;
+const REVEAL_EVERY_MS = 650;
+const BUSY_RETRY_MS = 300, BUSY_RETRIES = 30;
 const OPENING_BEATS = 12;
 /* Lengths below are in stage units, like --u in the styles. */
-const LARGEST_BOX = 11, THICKEST_STREAM = 9.8, CENTER_LINE = 6.2;
+const LARGEST_BOX = 11, THICKEST_STREAM = 9.8, CENTER_LINE = 6.2, HALF_FLOW = 27;
 /* A parameter count sits this far below the center line, clear of the narrowing stream, or under a larger box. */
 const COUNT_CLEARANCE = 2.9, COUNT_GAP = .3;
 const BEAT = { width: 1.75, height: 1.15, spacing: 2.25, rows: 7 };
 const ANSWER_RADIUS = .34;
 const DOT = { size: .31, spacing: .44 };
+/* From beats to dots, how much closer together the marks sit, and so how much smaller they get. */
+const SHRINK = DOT.spacing / Math.sqrt(BEAT.spacing * THICKEST_STREAM / BEAT.rows);
+/* All ECGs are scattered once the pace reaches 1 over this. */
+const LEAVES_ROWS = 6;
 /* The share of the way to the model where a stream starts to narrow, so it fits through the box. */
 const NARROWS_AT = .3;
 
@@ -143,7 +151,7 @@ const canvas = document.querySelector("canvas");
 const note = document.querySelector(".note");
 const problem = document.querySelector(".problem");
 const stageForward = document.querySelector(".stage .forward");
-let setup, lanes = [], speed = "slow", flowStart = null, startWhenTimed = false;
+let setup, lanes = [], flow = null, timing = null, startWhenTimed = false;
 
 /* One beat is five bumps, the P, Q, R, S, and T waves, as [center, width, height]. */
 const WAVES = [[.2, .025, -9], [.345, .008, 9], [.37, .011, -78], [.397, .01, 20], [.6, .042, -17]];
@@ -195,25 +203,59 @@ function beatPath(unit) {
 
 const smooth = x => { const t = Math.min(Math.max(x, 0), 1); return t * t * (3 - 2 * t); };
 
-function streamPlan(side) {
+/*
+ * The clock of one flow. Pace runs from 0 in slow motion to 1 at real speed.
+ * sent(t) is how many real seconds of ECGs have set off after t seconds on screen, and moved(t) is how
+ * far the streams have traveled. when() and sentWhen() look the same curves up backward.
+ */
+function makeClock(kind) {
   const fastest = Math.max(...lanes.map(lane => lane.rate));
-  if (speed === "slow") {
-    const travel = side * BEAT.rows / (fastest / SLOWDOWN * BEAT.spacing);
-    return lane => {
-      const rows = Math.max(1, Math.round(BEAT.rows * lane.rate / fastest));
-      const step = rows > 4 ? 3 : 1;
-      return { rate: lane.rate / SLOWDOWN, travel, thickness: rows * THICKEST_STREAM / BEAT.rows, offset: k => (((k * step % rows) + rows) % rows - (rows - 1) / 2) * THICKEST_STREAM / BEAT.rows };
-    };
+  const slowVelocity = fastest / SLOWDOWN * BEAT.spacing / BEAT.rows, realVelocity = DOT.spacing ** 2 * fastest / THICKEST_STREAM;
+  const length = kind === "ramp" ? RAMP_SECONDS : 0, steps = kind === "ramp" ? 1500 : 0, step = steps && length / steps;
+  const paceAt = t => kind === "slow" ? 0 : kind === "real" ? 1 : smooth(t / RAMP_SECONDS);
+  const sendRate = pace => SLOWDOWN ** (pace - 1);
+  const velocity = pace => slowVelocity * (realVelocity / slowVelocity) ** pace;
+  const sent = [0], moved = [0];
+  for (let i = 1; i <= steps; i++) {
+    const pace = paceAt((i - .5) * step);
+    sent.push(sent[i - 1] + sendRate(pace) * step);
+    moved.push(moved[i - 1] + velocity(pace) * step);
   }
-  const travel = side * THICKEST_STREAM / (DOT.spacing ** 2 * fastest);
-  return lane => {
-    const thickness = Math.max(DOT.size, THICKEST_STREAM * lane.rate / fastest);
-    /* Golden ratio steps spread the dots evenly. The nudge breaks up the grid they would form,
-       because a grid moving this fast can look as if it runs backward. */
-    const nudge = k => { const value = Math.sin(k * 12.9898) * 43758.5453; return value - Math.floor(value) - .5; };
-    const even = k => k * .618033988749895 - Math.floor(k * .618033988749895) - .5;
-    const room = thickness - DOT.size;
-    return { rate: lane.rate, travel, thickness, offset: k => even(k) * room + nudge(k) * Math.min(room, DOT.spacing) };
+  const lastPace = paceAt(length), finalSend = sendRate(lastPace), finalVelocity = velocity(lastPace);
+  const forwardOn = (curve, slope) => t => {
+    if (t >= length) return curve[steps] + (t - length) * slope;
+    const i = Math.floor(t / step);
+    return curve[i] + (curve[i + 1] - curve[i]) * (t / step - i);
+  };
+  const backwardOn = (curve, slope) => value => {
+    if (value >= curve[steps]) return length + (value - curve[steps]) / slope;
+    let low = 0, high = steps;
+    while (high - low > 1) { const half = (low + high) >> 1; if (curve[half] <= value) low = half; else high = half; }
+    return (low + (value - curve[low]) / (curve[high] - curve[low])) * step;
+  };
+  return {
+    paceAt, length, slowness: t => 1 / sendRate(paceAt(t)),
+    sent: forwardOn(sent, finalSend), sentWhen: backwardOn(sent, finalSend),
+    moved: forwardOn(moved, finalVelocity), movedWhen: backwardOn(moved, finalVelocity),
+  };
+}
+
+/* How far above or below the center line each ECG travels. It keeps the height it set off with. */
+function heightsFor(lane) {
+  const share = lane.rate / Math.max(...lanes.map(other => other.rate));
+  const rowHeight = THICKEST_STREAM / BEAT.rows, rows = Math.max(1, Math.round(BEAT.rows * share)), stride = rows > 4 ? 3 : 1;
+  const room = Math.max(0, THICKEST_STREAM * share - DOT.size);
+  return {
+    thickness: Math.max(rows * rowHeight, room),
+    height(k, pace) {
+      /* Beats sit in rows. Dots spread evenly by golden ratio steps, and the nudge breaks up the grid
+         they would form, because a grid moving this fast can look as if it runs backward. */
+      const row = (k * stride % rows - (rows - 1) / 2) * rowHeight;
+      const golden = k * .618033988749895, noise = Math.sin(k * 12.9898) * 43758.5453, chance = noise - Math.floor(noise);
+      const scattered = (golden - Math.floor(golden) - .5) * room + (chance - .5) * Math.min(room, DOT.spacing);
+      /* Early in the ramp, more and more ECGs leave the rows. Heights in between would line up as streaks. */
+      return chance < pace * LEAVES_ROWS ? scattered : row;
+    },
   };
 }
 
@@ -225,57 +267,71 @@ function drawFlow(now) {
   if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
   brush.setTransform(1, 0, 0, 1, 0, 0);
   brush.clearRect(0, 0, width, height);
-  const middle = width / 2, side = middle / unit, time = Math.max(0, now - flowStart) / 1000;
-  const plan = streamPlan(side), beat = beatPath(unit);
-
-  lanes.forEach((lane, index) => {
-    const stream = plan(lane), reach = side - lane.box / 2;
-    /* The path ends at the edge of the box, so a big box shortens the trip and not the speed. */
-    stream.travel *= reach / side;
-    const centerY = height * index / lanes.length + CENTER_LINE * unit;
-    drawStreams(lane, stream, time, { unit, middle, reach, centerY, beat });
-  });
+  const time = Math.max(0, now - flow.start) / 1000, beat = beatPath(unit);
+  if (flow.kind === "ramp") showRamp(time);
+  lanes.forEach((lane, index) => drawStream(lane, time, unit, height * index / lanes.length + CENTER_LINE * unit, beat));
 }
 
-function drawStreams(lane, { rate, travel, thickness, offset }, time, { unit, middle, reach, centerY, beat }) {
-  const slow = speed === "slow", dot = DOT.size * unit;
-  const narrowest = Math.min(1, .8 * lane.box / thickness);
-  /* ECG k sets off at k / rate, with ECG 0 at the start in every lane. As it reaches the model, the
-     answer to the ECG before it comes out, so no answer comes out with ECG 0. */
-  const place = (age, leaving) => {
-    const toModel = leaving ? 1 - age / travel : age / travel;
+function drawStream(lane, time, unit, centerY, beat) {
+  const { clock } = flow, { thickness, height } = lane.heights;
+  const reach = HALF_FLOW - lane.box / 2, narrowest = Math.min(1, .8 * lane.box / thickness);
+  const pace = clock.paceAt(time), size = SHRINK ** pace;
+  const radius = ANSWER_RADIUS * (DOT.size / 2 / ANSWER_RADIUS) ** pace;
+  /* Beats shrink as the flow speeds up, and turn into dots once they are too small to read. */
+  const asDots = smooth((pace - .4) / .3);
+  const traveled = clock.moved(time);
+  const oldest = Math.ceil(lane.rate * clock.sent(clock.movedWhen(Math.max(0, traveled - 2 * reach))));
+  const newest = Math.floor(lane.rate * clock.sent(time));
+  const beats = [], dots = [], answers = [];
+  for (let k = oldest; k <= newest; k++) {
+    const setOff = clock.sentWhen(k / lane.rate);
+    const distance = traveled - clock.moved(setOff), leaving = distance > reach;
+    /* As ECG k reaches the model, the answer to the ECG before it comes out, so none comes out with ECG 0. */
+    if (leaving && k === 0) continue;
+    const toModel = leaving ? 2 - distance / reach : distance / reach;
     const squeeze = 1 - (1 - narrowest) * smooth((toModel - NARROWS_AT) / (1 - NARROWS_AT));
-    const x = middle + (leaving ? 1 : -1) * (lane.box / 2 + (1 - toModel) * reach) * unit;
-    return [x, squeeze];
-  };
-  for (const leaving of [false, true]) {
-    const oldest = time - (leaving ? 2 : 1) * travel, newest = time - (leaving ? 1 : 0) * travel;
-    brush.fillStyle = leaving ? lane.color : PALE;
+    const x = unit * (HALF_FLOW + (leaving ? 1 : -1) * (lane.box / 2 + (1 - toModel) * reach));
+    const y = centerY + unit * height(k, clock.paceAt(setOff)) * squeeze;
+    /* Beats and big answers shrink to fit through the box. Dots are small enough already. */
+    const mark = [x, y, 1 - .65 * (1 - squeeze) * (1 - pace)];
+    (leaving ? answers : beats).push(mark);
+    if (!leaving) dots.push(mark);
+  }
+  if (asDots < 1) {
     brush.strokeStyle = PALE;
     brush.lineWidth = .17 * unit;
     brush.lineJoin = "round";
-    brush.beginPath();
-    for (let k = Math.max(leaving ? 1 : 0, Math.ceil(oldest * rate)); k <= newest * rate; k++) {
-      const [x, squeeze] = place(newest - k / rate, leaving);
-      const y = centerY + offset(k) * squeeze * unit;
-      const scale = .35 + .65 * squeeze;
-      if (!slow || leaving) {
-        const radius = slow ? ANSWER_RADIUS * unit * scale : dot / 2;
-        brush.moveTo(x + radius, y);
-        brush.arc(x, y, radius, 0, 2 * Math.PI);
-      } else {
-        brush.setTransform(scale, 0, 0, scale, x, y);
-        brush.stroke(beat);
-        brush.setTransform(1, 0, 0, 1, 0, 0);
-      }
+    brush.globalAlpha = 1 - asDots;
+    for (const [x, y, fit] of beats) {
+      brush.setTransform(size * fit, 0, 0, size * fit, x, y);
+      brush.stroke(beat);
     }
-    brush.fill();
+    brush.setTransform(1, 0, 0, 1, 0, 0);
   }
+  if (asDots > 0) fillDots(dots, radius * unit, PALE, asDots);
+  fillDots(answers, radius * unit, lane.color, 1);
+}
+
+function fillDots(marks, radius, color, alpha) {
+  brush.globalAlpha = alpha;
+  brush.fillStyle = color;
+  brush.beginPath();
+  for (const [x, y, fit] of marks) {
+    brush.moveTo(x + radius * fit, y);
+    brush.arc(x, y, radius * fit, 0, 2 * Math.PI);
+  }
+  brush.fill();
+  brush.globalAlpha = 1;
 }
 
 /* Timing. The server runs one model at a time and streams its count. */
 async function timeModel(lane) {
-  const response = await fetch(`/turns/${lane.key}`);
+  let response = await fetch(`/turns/${lane.key}`);
+  /* A page that was just closed or reloaded may still be finishing its own turn. */
+  for (let tries = 0; response.status === 409 && tries < BUSY_RETRIES; tries++) {
+    await pause(BUSY_RETRY_MS);
+    response = await fetch(`/turns/${lane.key}`);
+  }
   if (!response.ok) throw new Error(await response.text());
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
   let rest = "", last = null;
@@ -294,19 +350,30 @@ async function timeModel(lane) {
 
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-function startFlow(chosen) {
-  speed = chosen;
-  flowStart = performance.now();
+function startFlow(kind) {
+  for (const lane of lanes) lane.heights = heightsFor(lane);
+  flow = { kind, clock: makeClock(kind), start: performance.now() };
   body.dataset.scene = "flow";
-  note.textContent = chosen === "slow" ? `Slowed ${SLOWDOWN} times` : "Each dot is one ECG";
   stageForward.textContent = "Summary";
+  if (kind === "ramp") delete body.dataset.full; else showFullSpeed(kind);
+}
+
+function showRamp(time) {
+  if (time >= RAMP_SECONDS) { flow.kind = "real"; showFullSpeed("real"); return; }
+  const slowness = flow.clock.slowness(time);
+  note.textContent = `Slowed ${Math.round(slowness)} times`;
+}
+
+function showFullSpeed(chosen) {
+  body.dataset.full = "";
+  note.textContent = chosen === "slow" ? `Slowed ${SLOWDOWN} times` : "Each dot is one ECG";
   document.querySelectorAll("[data-speed]").forEach(button => button.setAttribute("aria-pressed", button.dataset.speed === chosen));
 }
 
 async function revealSizes() {
   for (const lane of lanes) lane.item.classList.add("hidden");
   for (const lane of lanes) {
-    await pause(lane === lanes[0] ? 400 : REVEAL_EVERY_MS);
+    await pause(lane === lanes[0] ? 250 : REVEAL_EVERY_MS);
     lane.item.classList.remove("hidden");
   }
 }
@@ -318,50 +385,68 @@ async function timeModels() {
   }
 }
 
-/* The sizes are introduced while the models are timed, so the wait is never an empty screen. */
+/* The models are timed behind the opening screen, so the speeds are usually ready before anyone presses Start. */
+function beginTiming() {
+  const attempt = { done: false };
+  attempt.finished = timeModels().then(() => { attempt.done = true; });
+  attempt.finished.catch(error => {
+    console.error(error);
+    if (timing === attempt) timing = null;
+    body.dataset.scene = "start";
+    delete body.dataset.waiting;
+    problem.textContent = "The timing stopped. Check the terminal, then press Start.";
+  });
+  timing = attempt;
+}
+
 async function introduceModels() {
   problem.textContent = "";
   startWhenTimed = false;
-  note.textContent = "Timing each model live";
-  body.dataset.timing = "";
+  delete body.dataset.full;
+  if (!timing) beginTiming();
+  const attempt = timing;
+  note.textContent = attempt.done ? "" : "Timing each model live";
+  stageForward.textContent = "Start the flow";
+  body.dataset.waiting = "";
   body.dataset.scene = "sizes";
-  try {
-    await Promise.all([revealSizes(), timeModels()]);
-    delete body.dataset.timing;
-    if (startWhenTimed) startFlow("slow"); else showSizes();
-  } catch (error) {
-    console.error(error);
-    delete body.dataset.timing;
-    body.dataset.scene = "start";
-    problem.textContent = "The timing stopped. Check the terminal, then press Start.";
-  }
+  try { await Promise.all([revealSizes(), attempt.finished]); } catch { return; }
+  delete body.dataset.waiting;
+  note.textContent = "";
+  if (startWhenTimed) startFlow("ramp");
 }
 
 function showSizes() {
+  delete body.dataset.full;
   body.dataset.scene = "sizes";
   note.textContent = "";
   stageForward.textContent = "Start the flow";
+}
+
+function startOver() {
+  body.dataset.scene = "start";
+  beginTiming();
 }
 
 function forward() {
   if (!lanes.length) return;
   const { scene } = body.dataset;
   if (scene === "start") introduceModels();
-  else if (scene === "sizes") { if ("timing" in body.dataset) startWhenTimed = true; else startFlow("slow"); }
-  else if (scene === "summary") body.dataset.scene = "start";
-  else if (speed === "slow") startFlow("real");
+  else if (scene === "sizes") { if ("waiting" in body.dataset) startWhenTimed = true; else startFlow("ramp"); }
+  else if (scene === "summary") startOver();
+  /* A press during the ramp jumps to full speed, so a double press never skips the speeds. */
+  else if (flow.kind === "ramp") flow.start = performance.now() - RAMP_SECONDS * 1000;
   else body.dataset.scene = "summary";
 }
 
 function back() {
   const { scene } = body.dataset;
-  if (scene === "summary") startFlow(speed);
-  else if (scene === "flow") { if (speed === "real") startFlow("slow"); else showSizes(); }
+  if (scene === "summary") startFlow(flow.kind);
+  else if (scene === "flow") showSizes();
 }
 
 document.querySelector(".begin").addEventListener("click", forward);
 document.querySelector(".summary .forward").addEventListener("click", forward);
-stageForward.addEventListener("click", () => { if (body.dataset.scene === "flow") body.dataset.scene = "summary"; else forward(); });
+stageForward.addEventListener("click", forward);
 document.querySelectorAll("[data-speed]").forEach(button => button.addEventListener("click", () => startFlow(button.dataset.speed)));
 /* After a mouse click the button lets go of the keyboard, so Space moves the demo on instead of pressing it again. */
 addEventListener("click", event => { if (event.detail) document.activeElement.blur(); });
@@ -380,6 +465,7 @@ fetch("/models.json").then(response => response.json()).then(loaded => {
   const largest = Math.max(...setup.models.map(model => model.parameters));
   lanes = setup.models.map(model => addModel(model, largest));
   requestAnimationFrame(drawFlow);
+  beginTiming();
 }).catch(() => { problem.textContent = "The models are not running. Start the demo from the terminal."; });
 </script>
 </body>

@@ -131,7 +131,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--student", type=Path, default=STUDENT, help="The final Student checkpoint")
     parser.add_argument("--pretrained", type=Path, default=DEFAULT_PRETRAINED, help="The public ECG-FM checkpoint")
     parser.add_argument("--mini-dir", type=Path, default=DEFAULT_MINI_DIR)
-    parser.add_argument("--seconds", type=float, default=3.0, help="Seconds each model is timed for")
+    parser.add_argument("--seconds", type=float, default=2.0, help="Seconds each model is timed for")
     parser.add_argument("--threads", type=int, default=4, help="CPU threads each model may use")
     parser.add_argument("--port", type=int, default=0, help="0 picks a free port")
     parser.add_argument("--no-browser", action="store_true", help="Serve the page without opening it")
