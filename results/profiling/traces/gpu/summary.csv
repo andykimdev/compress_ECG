@@ -1,0 +1,7 @@
+trace,span_ms,gpu_busy_ms,gpu_busy_percent,gpu_kernels
+mini_eager_batch1,5.77,0.459,8.0,205
+mini_eager_batch256,4.751,1.907,40.1,206
+student_eager_batch1,5.431,0.337,6.2,148
+student_eager_batch256,5.26,0.957,18.2,157
+teacher_eager_batch1,12.563,4.924,39.2,398
+teacher_eager_batch256,309.937,307.1,99.1,361
