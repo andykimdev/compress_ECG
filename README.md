@@ -147,6 +147,7 @@ parameter Teacher on 4 CPU threads, 671 times faster in ONNX Runtime, for 1.78 p
 ├── scripts/                    # commands that train, compress, time, and score
 ├── src/compress_ecg/           # data loading, models, distillation, quantization, audit
 ├── notebooks/                  # exploration and figures
+├── demo/                       # web page of the live race
 ├── tests/                      # unit tests on synthetic ECGs
 ├── results/                    # aggregate tables, figures, traces, and Student weights
 ├── docs/                       # proposal and guides
@@ -256,6 +257,25 @@ another CPU.
   fine-tuned ones. Speed does not depend on the weight values.
 - **The AUROC numbers:** They need the restricted dataset, so they cannot be reproduced from public
   files.
+
+### 6.7 Live Demo
+
+This races the Teacher, EchoNext-Mini, and the Student on your own CPU and shows the result in a
+browser tab. Each model gets 10 seconds to read as many ECGs as it can, one at a time. It uses the
+same setup as Section 6.6, and the ECGs are random numbers, not patient data.
+
+```bash
+python scripts/run_demo.py --public-teacher
+```
+
+- **Move through it:** Press Space, the right arrow, or a clicker's next button.
+- **Use the fine-tuned Teacher:** Leave out `--public-teacher` if you have our checkpoint in
+  `checkpoints/`. The speed is the same.
+- **Read the counts:** They are measured live, so they change with the computer and from run to run.
+  Plug the laptop in and close other programs first.
+- **Runtimes:** EchoNext-Mini and the Student both run in ONNX Runtime, so the gap between them comes
+  from the models. The Teacher runs in PyTorch, which was the faster of the two for it on an Apple M4 Pro.
+- **Size and AUROC:** The last screen reads them from [`results/`](results). They are not measured live.
 
 **Checkpoints:** The six final Students are in [`results/student/`](results/student), as
 `student_hlw0.25_s42` to `_s47`. The Teacher is in a private Hugging Face repository, for team members
