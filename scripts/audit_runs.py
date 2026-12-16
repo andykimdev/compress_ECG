@@ -1,6 +1,9 @@
+import argparse
+import json
 import shutil
 from pathlib import Path
 
+import matplotlib
 import pandas as pd
 
 from compress_ecg.audit import adaptive_calibration_error, write_scorecard
@@ -12,10 +15,6 @@ python scripts/run_quantize.py --student results/student/stand_in/mini_teacher_p
 time python scripts/run_teacher.py --device cpu --checkpoint $TEACHER/best.pt   --run-id soup6_lr1e-05_hlr0.0001_do0.5_tab_ema0.999_ev4_byshd --score-splits val
 python scripts/run_quantize.py --student results/student/stand_in/mini_teacher_phoenix_s42/best_student.pt --with-test
 """
-
-
-def main() -> None:
-    pass
 
 
 def compare_prediction_runs(
@@ -400,23 +399,29 @@ create_audit_report = create_markdown_report
 write_final_report = create_markdown_report
 
 
-if __name__ == "__main__":
-    # Combine results from multiple runs into a single scorecard and comparison table.
-    runs_dirs = [
-        "runs/mini/test",
-        "runs/teacher/test",
-        "runs/student/test",
-        "runs/student_fp16/test",
-        "runs/student_int8_post/test",
-    ]
-    output_dir = Path("audit_results")
-    profile_path = Path("results/profiling/profile.csv")
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description="Write aggregate ECG audit tables and plots.")
+    parser.add_argument("--split", choices=("val", "test"), default="test")
+    parser.add_argument("--runs-root", type=Path, default=Path("runs"))
+    parser.add_argument("--output-dir", type=Path)
+    parser.add_argument("--profile-path", type=Path, default=Path("results/profiling/profile.csv"))
+    args = parser.parse_args(argv)
+    models = ("mini", "teacher", "student", "student_fp16", "student_int8_post")
+    runs_dirs = {f"{model}_{args.split}": args.runs_root / model / args.split for model in models}
+    output_dir = args.output_dir or Path("audit_results" if args.split == "test" else "runs/audit_val")
+    for run_dir in runs_dirs.values():
+        manifest_path = run_dir / "manifest.json"
+        if not manifest_path.is_file():
+            parser.error(f"missing saved run manifest: {manifest_path}")
+        manifest = json.loads(manifest_path.read_text())
+        if manifest.get("split") != args.split:
+            parser.error(f"{manifest_path} does not identify split {args.split!r}")
 
+    matplotlib.use("Agg")
     prediction_runs = {}
     prediction_group_metrics = {}
     prediction_score_metrics = {}
-    for run_dir in runs_dirs:
-        run_name = "_".join(run_dir.split("/")[-2:])
+    for run_name, run_dir in runs_dirs.items():
         run_output_dir = output_dir / run_name
         run_output_dir.mkdir(parents=True, exist_ok=True)
         print(f"Writing scorecard for {run_name}")
@@ -431,18 +436,12 @@ if __name__ == "__main__":
         prediction_runs,
         prediction_group_metrics,
         prediction_score_metrics,
-        profile_path=profile_path,
-    )
-    _, subgroup_comparisons_by_row = compare_prediction_runs(
-        prediction_runs,
-        prediction_group_metrics,
-        prediction_score_metrics,
         subgroup_layout="long",
-        profile_path=profile_path,
+        profile_path=args.profile_path,
     )
-
-    output_dir.mkdir(parents=True, exist_ok=True)
+    subgroup_comparisons_by_row = pd.concat(subgroup_comparisons, ignore_index=True)
     overall_comparison.to_csv(output_dir / "overall_comparison.csv", index=False)
+    subgroup_comparisons_by_row.to_csv(output_dir / "subgroup_comparison.csv", index=False)
 
     subgroup_percentage_gaps = compare_subgroup_percentage_gaps(
         prediction_group_metrics
@@ -462,3 +461,7 @@ if __name__ == "__main__":
             run_name: output_dir / run_name for run_name in prediction_runs
         },
     )
+
+
+if __name__ == "__main__":
+    main()
