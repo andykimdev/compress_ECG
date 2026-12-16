@@ -270,7 +270,7 @@ python scripts/run_demo.py --public-teacher
 
 - **Move through it:** Press Space, the right arrow, or a clicker's next button. The left arrow goes back.
 - **Watch it speed up:** The flow starts 100 times slower than real and reaches real speed in 5 seconds.
-  The measured speeds then appear, with a switch between slow motion and real speed.
+  The measured speeds then appear.
 - **Read the picture:** Every lane shares one scale, so the streams compare the models' speeds, and the
   area of each box matches the model's parameter count.
 - **Read the numbers:** Each model is timed for 2 seconds while the opening is on screen, one ECG at a
@@ -280,7 +280,12 @@ python scripts/run_demo.py --public-teacher
   `checkpoints/`. The speed is the same.
 - **Runtimes:** EchoNext-Mini and the Student both run in ONNX Runtime, so the gap between them comes
   from the models. The Teacher runs in PyTorch, which was the faster of the two for it on an Apple M4 Pro.
-- **Parameters and AUROC:** The page reads them from [`results/`](results). They are not measured live.
+- **Read the summary:** Each press brings in one more score, which are AUROC, AUROC for ages 80 to 89, and
+  calibration error after recalibration.
+- **Parameters and scores:** The page reads them from [`results/`](results). They are not measured live.
+- **Names on screen:** Foundation Model is the Teacher, FDA Cleared Model (Research) is EchoNext-Mini,
+  and HPML Goat’s Model is the Student. EchoNext-Mini is the small research version of EchoNext, and
+  only the full EchoNext is FDA-cleared.
 
 **Checkpoints:** The six final Students are in [`results/student/`](results/student), as
 `student_hlw0.25_s42` to `_s47`. The Teacher is in a private Hugging Face repository, for team members
