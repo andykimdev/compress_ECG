@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How many ECGs in 10 seconds?</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --ink: #1d1d1f;
+    --quiet: #6e6e73;
+    --faint: #d2d2d7;
+    --gray: #86868b;
+    --heart: #e3173e;
+    /* One unit is 1% of the widest 16:9 stage that fits, so every size scales with the projector. */
+    --u: min(1vw, 1.7778vh);
+    --ease: cubic-bezier(.28, .11, .32, 1);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; overflow: hidden; background: #fff; color: var(--ink); }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    display: grid; place-items: center;
+  }
+  main { position: relative; width: calc(100 * var(--u)); height: calc(56.25 * var(--u)); }
+
+  h1 {
+    position: absolute; left: 0; right: 0; top: calc(8 * var(--u)); text-align: center;
+    font-size: calc(5.2 * var(--u)); line-height: 1.1; font-weight: 600; letter-spacing: -.022em;
+    transition: opacity .5s var(--ease);
+  }
+  h1 span { display: block; color: var(--quiet); }
+
+  .trace {
+    position: absolute; left: 50%; width: 100vw; margin-left: -50vw;
+    top: calc(26 * var(--u)); height: calc(15 * var(--u));
+    transition: top .9s var(--ease), height .9s var(--ease), opacity .5s var(--ease);
+  }
+  .trace svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .trace path { fill: none; stroke: var(--ink); stroke-width: calc(.22 * var(--u)); stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+  .trace .paper path { stroke: var(--faint); }
+  .trace .pen { clip-path: inset(-20% calc(100% - var(--drawn, 100%)) -20% 0); }
+
+  .racers {
+    position: absolute; left: calc(5 * var(--u)); right: calc(5 * var(--u)); top: calc(13.5 * var(--u));
+    display: grid; grid-template-columns: repeat(3, 1fr); column-gap: calc(4 * var(--u));
+    list-style: none; padding: 0; opacity: 0; transition: opacity .6s var(--ease);
+  }
+  .racers li { transition: opacity .5s var(--ease); }
+  .name { font-size: calc(2.3 * var(--u)); line-height: 1.2; font-weight: 600; letter-spacing: -.01em; }
+  .value {
+    height: calc(7.2 * var(--u)); font-size: calc(6.2 * var(--u)); line-height: calc(7.2 * var(--u));
+    font-weight: 600; letter-spacing: -.035em; font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .field { position: relative; height: calc(24 * var(--u)); margin-top: calc(1 * var(--u)); }
+  .field canvas { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity .5s var(--ease); }
+  .square {
+    position: absolute; left: 0; bottom: 0; background: var(--color);
+    transform: scale(0); transform-origin: left bottom; transition: transform .9s var(--ease);
+  }
+  .score { margin-top: calc(1.2 * var(--u)); font-size: calc(3.6 * var(--u)); line-height: 1.2; font-weight: 600; letter-spacing: -.02em; opacity: 0; transition: opacity .6s var(--ease); }
+
+  .key { position: absolute; left: calc(5 * var(--u)); bottom: calc(2.4 * var(--u)); font-size: calc(1.5 * var(--u)); color: var(--quiet); opacity: 0; transition: opacity .5s var(--ease); }
+  button {
+    position: absolute; left: 50%; bottom: calc(3.4 * var(--u)); transform: translateX(-50%);
+    font: inherit; font-size: calc(1.7 * var(--u)); font-weight: 500; color: #fff; background: var(--ink);
+    border: 0; border-radius: 99em; padding: .62em 1.5em; cursor: pointer; transition: opacity .4s var(--ease), background .2s;
+  }
+  button:hover { background: #424245; }
+  button:focus-visible { outline: calc(.25 * var(--u)) solid var(--heart); outline-offset: calc(.3 * var(--u)); }
+  button[hidden] { display: block; opacity: 0; pointer-events: none; }
+  .problem { position: absolute; left: 0; right: 0; bottom: calc(9 * var(--u)); text-align: center; font-size: calc(1.8 * var(--u)); }
+
+  [data-scene="race"] h1, [data-scene="size"] h1 { opacity: 0; }
+  [data-scene="race"] .trace, [data-scene="size"] .trace { top: calc(2.4 * var(--u)); height: calc(7.5 * var(--u)); }
+  [data-scene="race"] .racers, [data-scene="size"] .racers { opacity: 1; }
+  [data-scene="race"] li.waiting { opacity: .28; }
+  [data-scene="race"] .key { opacity: 1; }
+  /* After the opening, the button steps back so the results have the stage. */
+  [data-scene="race"] button, [data-scene="size"] button {
+    left: auto; right: calc(5 * var(--u)); bottom: calc(2.4 * var(--u)); transform: none;
+    padding: 0; font-size: calc(1.5 * var(--u)); color: var(--quiet); background: none; border-radius: 0;
+  }
+  [data-scene="race"] button:hover, [data-scene="size"] button:hover { color: var(--ink); }
+  [data-scene="size"] .trace { opacity: 0; }
+  [data-scene="size"] .racers { top: calc(6.5 * var(--u)); transition: opacity .6s var(--ease), top .9s var(--ease); }
+  [data-scene="size"] canvas { opacity: 0; }
+  [data-scene="size"] .square { transform: scale(1); }
+  [data-scene="size"] .score { opacity: 1; }
+  [data-running] { cursor: none; }
+
+  @media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; } }
+</style>
+</head>
+<body data-scene="start">
+<main>
+  <h1>An ECG takes 10 seconds. <span>How many can a model read in that time?</span></h1>
+  <div class="trace" aria-hidden="true">
+    <svg class="paper" viewBox="0 0 1000 100" preserveAspectRatio="none"><path></path></svg>
+    <svg class="pen" viewBox="0 0 1000 100" preserveAspectRatio="none"><path></path></svg>
+  </div>
+  <ol class="racers"></ol>
+  <p class="key">Each dot is 10 ECGs</p>
+  <p class="problem" role="alert"></p>
+  <button type="button">Start</button>
+</main>
+
+<script>
+const ECGS_PER_DOT = 10;
+const PAUSE_BETWEEN_TURNS_MS = 900;
+const BEATS = 12;
+const LARGEST_SQUARE_UNITS = 23;
+const COLORS = { teacher: "--gray", mini: "--gray", student: "--heart" };
+
+const body = document.body;
+const button = document.querySelector("button");
+const pen = document.querySelector(".pen");
+const problem = document.querySelector(".problem");
+const list = document.querySelector(".racers");
+let race, columns = [], dotPitch = 0;
+
+/* One beat is five bumps, the P, Q, R, S, and T waves, as [center, width, height]. */
+const WAVES = [[.2, .025, -9], [.345, .008, 9], [.37, .011, -78], [.397, .01, 20], [.6, .042, -17]];
+
+function drawTrace() {
+  const points = [];
+  for (let step = 0; step <= 4000; step++) {
+    const time = step / 4000 * BEATS, phase = time % 1;
+    const height = WAVES.reduce((sum, [center, width, tall]) => sum + tall * Math.exp(-(((phase - center) / width) ** 2) / 2), 0);
+    points.push(`${(step / 4).toFixed(2)} ${(78 + height).toFixed(2)}`);
+  }
+  document.querySelectorAll(".trace path").forEach(path => path.setAttribute("d", "M" + points.join("L")));
+}
+
+function addColumn(racer, largest) {
+  const item = document.createElement("li");
+  item.innerHTML = '<p class="name"></p><p class="value"></p><div class="field"><canvas></canvas><div class="square"></div></div><p class="score"></p>';
+  const color = getComputedStyle(body).getPropertyValue(COLORS[racer.key]).trim();
+  const side = LARGEST_SQUARE_UNITS * Math.sqrt(racer.megabytes / largest);
+  item.querySelector(".name").textContent = racer.name;
+  item.querySelector(".score").textContent = `${racer.auroc.toFixed(1)} AUROC`;
+  const square = item.querySelector(".square");
+  square.style.cssText = `--color:${color};width:calc(${side} * var(--u));height:calc(${side} * var(--u))`;
+  list.append(item);
+  return { racer, item, color, value: item.querySelector(".value"), canvas: item.querySelector("canvas"), count: 0, dots: 0 };
+}
+
+/* The largest dot spacing that still fits the count, shared by all columns so their areas compare. */
+function fitDots(count) {
+  const canvas = columns[0].canvas, scale = devicePixelRatio;
+  const width = Math.round(canvas.clientWidth * scale), height = Math.round(canvas.clientHeight * scale);
+  dotPitch = 24;
+  while (dotPitch > 2 && Math.floor(width / dotPitch) * Math.floor(height / dotPitch) * ECGS_PER_DOT < count) dotPitch--;
+  for (const column of columns) {
+    column.canvas.width = width;
+    column.canvas.height = height;
+    column.dots = 0;
+    drawDots(column);
+  }
+}
+
+function drawDots(column) {
+  const { canvas } = column, brush = canvas.getContext("2d");
+  const perRow = Math.floor(canvas.width / dotPitch), radius = dotPitch * .36;
+  const wanted = Math.floor(column.count / ECGS_PER_DOT);
+  brush.fillStyle = column.color;
+  brush.beginPath();
+  for (; column.dots < wanted; column.dots++) {
+    const x = (column.dots % perRow + .5) * dotPitch;
+    const y = canvas.height - (Math.floor(column.dots / perRow) + .5) * dotPitch;
+    brush.moveTo(x + radius, y);
+    brush.arc(x, y, radius, 0, 2 * Math.PI);
+  }
+  brush.fill();
+}
+
+function showCount(column, count) {
+  column.count = count;
+  column.value.textContent = count.toLocaleString("en-US");
+  const { width, height } = column.canvas;
+  const room = Math.floor(width / dotPitch) * Math.floor(height / dotPitch) * ECGS_PER_DOT;
+  if (count > room) fitDots(count * 1.15); else drawDots(column);
+}
+
+function showDrawn(share) { pen.style.setProperty("--drawn", `${share * 100}%`); }
+
+async function runTurn(column) {
+  const response = await fetch(`/turns/${column.racer.key}`);
+  if (!response.ok) throw new Error(await response.text());
+  column.item.classList.remove("waiting");
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let rest = "", last = null;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    const lines = (rest + value).split("\n");
+    rest = lines.pop();
+    if (!lines.length) continue;
+    last = JSON.parse(lines.at(-1));
+    showDrawn(last.elapsed / race.seconds);
+    showCount(column, last.count);
+  }
+  if (!last || last.elapsed < race.seconds) throw new Error("The turn ended early");
+}
+
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+function offer(label) {
+  button.hidden = !label;
+  if (label) button.textContent = label;
+}
+
+async function startRace() {
+  problem.textContent = "";
+  offer("");
+  body.dataset.scene = "race";
+  body.dataset.running = "";
+  for (const column of columns) {
+    column.count = 0;
+    column.value.textContent = "";
+    column.item.classList.add("waiting");
+  }
+  showDrawn(0);
+  fitDots(1.06 * Math.max(...columns.map(column => column.racer.expected)));
+  try {
+    for (const column of columns) {
+      await pause(PAUSE_BETWEEN_TURNS_MS);
+      await runTurn(column);
+    }
+    offer("Compare size");
+  } catch (error) {
+    console.error(error);
+    showStart();
+    problem.textContent = "The race stopped. Check the terminal, then press Start.";
+  }
+  delete body.dataset.running;
+}
+
+function showSize() {
+  body.dataset.scene = "size";
+  for (const column of columns) {
+    const size = column.racer.megabytes;
+    column.value.textContent = `${size.toFixed(size < 1 ? 2 : 1)} MB`;
+  }
+  offer("Start over");
+}
+
+function showStart() {
+  body.dataset.scene = "start";
+  showDrawn(1);
+  offer("Start");
+}
+
+const NEXT = { start: startRace, race: showSize, size: showStart };
+function next() { if (!("running" in body.dataset) && race) NEXT[body.dataset.scene](); }
+
+button.addEventListener("click", next);
+addEventListener("keydown", event => {
+  if (event.repeat || event.metaKey || event.ctrlKey || ![" ", "Enter", "ArrowRight", "PageDown"].includes(event.key)) return;
+  event.preventDefault();
+  next();
+});
+addEventListener("resize", () => {
+  if (body.dataset.scene === "start") return;
+  fitDots(1.06 * Math.max(...columns.map(column => Math.max(column.count, column.racer.expected))));
+});
+
+drawTrace();
+fetch("/race.json").then(response => response.json()).then(loaded => {
+  race = loaded;
+  const largest = Math.max(...race.racers.map(racer => racer.megabytes));
+  columns = race.racers.map(racer => addColumn(racer, largest));
+}).catch(() => { problem.textContent = "The models are not running. Start the demo from the terminal."; });
+</script>
+</body>
+</html>
