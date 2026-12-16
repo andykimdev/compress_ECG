@@ -99,7 +99,9 @@ end, so the first column explains each one with the profile in hand.
 | Training waits on looking up each batch's row and Teacher output | Index them once per run, and keep the loader workers alive in pinned memory | Less waiting, no target set | Wait falls from 15% to 1.2% of step time. 918 to 1,425 ECGs per second |
 
 The last row is a training change, timed in 3 alternating rounds with 4 loader workers. The files are
-in [`results/student/profiling/`](results/student/profiling).
+in [`results/student/profiling/`](results/student/profiling). We also compared `torch.compile`,
+operator fusion, and ONNX Runtime on an Apple M2 laptop, with a profile of each, in the
+[speedup write-up](results/deployment/t08/analysis.md).
 
 ---
 

@@ -31,7 +31,7 @@ the revised proposal. **All computation is due Sunday, Dec 13.** The final repor
 | Jason | 5 | 0 | Nothing left |
 | Robert | 1 | 1 | T12 Build the side by side demo, Sat Dec 12 |
 | Sanjay | 2 | 0 | Nothing left |
-| Shaurya | 0 | 3 | T08 Try inference speedups, Sat Dec 12 |
+| Shaurya | 3 | 0 | Nothing left |
 | Everyone | 0 | 1 | T19 Write the final report, Fri Dec 18 |
 
 ## Timeline
@@ -63,9 +63,9 @@ gantt
     T05 Write sensitivity and flip rate (done) :done, t05, 2026-12-10, 2026-12-12
     T06 Write recalibration (done) :done, t06, 2026-12-10, 2026-12-12
     section Shaurya
-    T08 Try inference speedups :t08, 2026-12-10, 2026-12-13
-    T13 Build the Pareto chart :t13, 2026-12-10, 2026-12-14
-    T16 Compute cost per million ECGs :t16, 2026-12-12, 2026-12-13
+    T08 Try inference speedups (done) :done, t08, 2026-12-10, 2026-12-13
+    T13 Build the Pareto chart (done) :done, t13, 2026-12-10, 2026-12-14
+    T16 Compute cost per million ECGs (done) :done, t16, 2026-12-12, 2026-12-13
     section Everyone
     T19 Write the final report :t19, 2026-12-14, 2026-12-19
 ```
@@ -172,17 +172,17 @@ due Fri Dec 18.
 
 ### Shaurya
 
-- [ ] **T08 Try inference speedups**, due Sat Dec 12. Try torch.compile, operator fusion, and ONNX Runtime FP32 on the Student, with a profiler table before and after each.
+- [x] **T08 Try inference speedups**, due Sat Dec 12. Try torch.compile, operator fusion, and ONNX Runtime FP32 on the Student, with a profiler table before and after each.
   - **Done when:** Before and after tables are committed, with each pair from one machine.
   - **Waits for:** T02
   - **Runs on:** Your machine, with before and after on the same one
   - **Start from:** `src/compress_ecg/profiling.py`, `scripts/run_profile.py`
-- [ ] **T16 Compute cost per million ECGs**, due Sat Dec 12. Turn measured throughput and a cited hourly price into a cost per million ECGs for each model and device.
+- [x] **T16 Compute cost per million ECGs**, due Sat Dec 12. Turn measured throughput and a cited hourly price into a cost per million ECGs for each model and device.
   - **Done when:** One table is committed.
   - **Waits for:** T10, T11
   - **Runs on:** Your machine
   - **Start from:** `results/`
-- [ ] **T13 Build the Pareto chart**, due Sun Dec 13. Plot accuracy, calibration, and worst-group score against speed and cost for every model.
+- [x] **T13 Build the Pareto chart**, due Sun Dec 13. Plot accuracy, calibration, and worst-group score against speed and cost for every model.
   - **Done when:** A script draws it from the audit and speed files.
   - **Waits for:** Build now with current numbers. Final run after T15 and T16.
   - **Runs on:** Your machine

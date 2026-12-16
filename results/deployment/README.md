@@ -1,6 +1,6 @@
 # ECG inference costs
 
-Estimated USD to process one million ECGs, **one ECG at a time**. CPU timings use four threads on the lab server. GPU timings use one RTX PRO 6000. A dash marks an unavailable device measurement. [Cost CSV](cost_per_million.csv) · [Lab timing notes](../student/README.md#final-timing-on-one-cpu)
+Estimated USD to process one million ECGs, **one ECG at a time**. CPU timings use four threads on the lab server. GPU timings use one RTX PRO 6000. A dash marks an unavailable device measurement. [Cost CSV](cost_per_million.csv) · [Lab timing notes](../student/README.md#one-cpu-session-on-synthetic-ecgs)
 
 | Model | CPU | GPU |
 |---|---:|---:|
