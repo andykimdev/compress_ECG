@@ -50,8 +50,9 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--device", default="cpu", help="cpu or cuda")
     parser.add_argument("--batch-sizes", type=int, nargs="+", default=[1, 8, 64, 256])
     parser.add_argument("--precisions", nargs="+", default=["fp32"], choices=tuple(DTYPES))
-    parser.add_argument("--warmup", type=int, default=10, help="Untimed calls before each measurement")
-    parser.add_argument("--repeats", type=int, default=50, help="Timed calls per measurement")
+    parser.add_argument("--warmup", type=int, default=300,
+                        help="Untimed calls before each measurement. Too few leave a small model in its slow start")
+    parser.add_argument("--repeats", type=int, default=100, help="Timed calls per measurement")
     parser.add_argument("--output", default="results/student/student_speed.json",
                         help="JSON file for the summary numbers, which are safe to commit")
     args = parser.parse_args(argv)

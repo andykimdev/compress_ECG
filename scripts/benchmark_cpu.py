@@ -158,8 +158,9 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "--threads", nargs="+", type=int, default=[1, 2, 4]
     )
-    parser.add_argument("--warmup", type=int, default=5)
-    parser.add_argument("--repeats", type=int, default=30)
+    parser.add_argument("--warmup", type=int, default=300,
+                        help="Untimed calls before each measurement. Use 20 for the Teacher, which takes 0.2 s per ECG")
+    parser.add_argument("--repeats", type=int, default=100)
     parser.add_argument(
         "--output",
         type=Path,
