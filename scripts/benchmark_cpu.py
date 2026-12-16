@@ -18,7 +18,7 @@ from compress_ecg.baseline import DEFAULT_MINI_DIR, load_mini
 from compress_ecg.profiling import profile_models, synthetic_inputs, _measure_memory
 from compress_ecg.quantize import to_fp16
 from compress_ecg.student import load_student
-from compress_ecg.teacher import DEFAULT_PRETRAINED, load_frozen_teacher
+from compress_ecg.teacher import DEFAULT_PRETRAINED, build_teacher, load_frozen_teacher
 
 
 class SmokeECG(nn.Module):
@@ -56,10 +56,14 @@ def load_models(args):
             device="cpu",
         )
 
+    if args.public_teacher:
+        # Speed does not depend on the weight values, so the public ones stand in for the private Teacher.
+        models["teacher_public_weights"] = build_teacher(args.pretrained, use_tabular=True)
+
     if not models:
         raise ValueError(
             "Specify --student, --teacher-checkpoint, "
-            "--include-mini, or --smoke-test."
+            "--public-teacher, --include-mini, or --smoke-test."
         )
 
     return models
@@ -139,6 +143,8 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--smoke-test", action="store_true")
     parser.add_argument("--student", type=Path)
     parser.add_argument("--teacher-checkpoint", type=Path)
+    parser.add_argument("--public-teacher", action="store_true",
+                        help="Time the Teacher's design with the public ECG-FM weights, without the private checkpoint")
     parser.add_argument("--include-mini", action="store_true")
     parser.add_argument("--include-fp16", action="store_true")
     parser.add_argument("--fp32-onnx", type=Path)
@@ -190,6 +196,7 @@ def main(argv: list[str] | None = None) -> None:
         or args.include_mini
         or args.student is not None
         or args.teacher_checkpoint is not None
+        or args.public_teacher
     )
 
     if not run_pytorch and args.fp32_onnx is None and args.int8_onnx is None:
@@ -247,6 +254,7 @@ def main(argv: list[str] | None = None) -> None:
         "model",
         "batch_size",
         "cpu_threads",
+        "latency_p50_ms",
         "latency_mean_ms",
         "latency_ms_per_ecg",
         "ecgs_per_second",
