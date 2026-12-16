@@ -260,9 +260,9 @@ another CPU.
 
 ### 6.7 Live Demo
 
-This times the Teacher, EchoNext-Mini, and the Student on your own CPU, then shows ECGs flowing into
-each model and answers flowing out, in a browser tab. It uses the same setup as Section 6.6, and the
-timed ECGs are random numbers, not patient data.
+This introduces the Teacher, EchoNext-Mini, and the Student by size, times them on your own CPU, and
+shows ECGs flowing into each model and answers flowing out, in a browser tab. It uses the same setup
+as Section 6.6, and the timed ECGs are random numbers, not patient data.
 
 ```bash
 python scripts/run_demo.py --public-teacher
@@ -271,15 +271,15 @@ python scripts/run_demo.py --public-teacher
 - **Move through it:** Press Space, the right arrow, or a clicker's next button. The left arrow goes back.
 - **Choose a speed:** Slow motion plays the flow 100 times slower. Real speed draws one dot for every ECG.
 - **Read the picture:** Every lane shares one scale, so the streams compare the models' speeds, and the
-  area of each box is the size of the model's weights.
-- **Read the numbers:** Each model is timed for 3 seconds when you press Start, one ECG at a time. The
-  flow is an animation drawn from those measured speeds. They change with the computer and from run to
-  run, so plug the laptop in and close other programs first.
+  area of each box matches the model's parameter count.
+- **Read the numbers:** Each model is timed for 3 seconds while the sizes are on screen, one ECG at a
+  time. The flow is an animation drawn from those measured speeds. They change with the computer and
+  from run to run, so plug the laptop in and close other programs first.
 - **Use the fine-tuned Teacher:** Leave out `--public-teacher` if you have our checkpoint in
   `checkpoints/`. The speed is the same.
 - **Runtimes:** EchoNext-Mini and the Student both run in ONNX Runtime, so the gap between them comes
   from the models. The Teacher runs in PyTorch, which was the faster of the two for it on an Apple M4 Pro.
-- **Size and AUROC:** The last screen reads them from [`results/`](results). They are not measured live.
+- **Parameters and AUROC:** The page reads them from [`results/`](results). They are not measured live.
 
 **Checkpoints:** The six final Students are in [`results/student/`](results/student), as
 `student_hlw0.25_s42` to `_s47`. The Teacher is in a private Hugging Face repository, for team members
