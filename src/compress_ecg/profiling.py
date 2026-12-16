@@ -7,6 +7,8 @@ import io
 import json
 import platform
 from collections import defaultdict
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Event, Thread
@@ -47,6 +49,23 @@ def synthetic_inputs(batch_size: int = 1, *, seed: int = 0) -> tuple[torch.Tenso
         torch.randn(batch_size, 12, 2500, generator=generator),
         torch.randn(batch_size, 7, generator=generator),
     )
+
+
+@contextmanager
+def exact_convolutions() -> Iterator[None]:
+    """
+    Run convolutions in full 32-bit precision on a GPU inside the block.
+
+    Notes:
+        By default a GPU uses TF32, which is faster and keeps fewer digits. Two versions of one
+        model then differ by about 0.005 in their logits, which hides a real mistake.
+    """
+    before = torch.backends.cudnn.allow_tf32
+    torch.backends.cudnn.allow_tf32 = False
+    try:
+        yield
+    finally:
+        torch.backends.cudnn.allow_tf32 = before
 
 
 def _synchronize(device: torch.device) -> None:
@@ -247,7 +266,7 @@ def profile_models(
             compiled = torch.compile(model, backend=compile_backend, dynamic=False) if "compile" in backends else None
             for batch_size in batch_sizes:
                 inputs = tuple(tensor.to(device=target, dtype=dtype) for tensor in synthetic_inputs(batch_size))
-                with torch.inference_mode():
+                with torch.inference_mode(), exact_convolutions():
                     expected = model(*inputs)
                 if expected.shape != (batch_size, 12) or not torch.isfinite(expected).all():
                     raise ValueError(f"{name} must return finite logits with shape [{batch_size}, 12]")
@@ -273,7 +292,8 @@ def profile_models(
                             return runner(*inputs)
 
                     with torch.inference_mode():
-                        actual = forward()
+                        with exact_convolutions():
+                            actual = forward()
                         _synchronize(target)
                         setup_seconds = perf_counter() - setup_start
                         torch.testing.assert_close(actual, expected, rtol=1e-3, atol=1e-4)
