@@ -1,16 +1,16 @@
 device,hardware,inputs,model,batch_size,cpu_threads,sessions,median_ms_per_ecg,min_ms_per_ecg,max_ms_per_ecg
-cpu,cpu,random,mini_fp32,1,4.0,3,3.4612,3.354,3.52
-cpu,cpu,random,mini_fp32,8,4.0,3,1.0834,1.081,1.1138
-cpu,cpu,random,student_fp16,1,4.0,3,7.5299,7.5244,7.5394
-cpu,cpu,random,student_fp16,8,4.0,3,1.8481,1.8454,2.009
-cpu,cpu,random,student_fp32,1,4.0,3,1.6126,1.6085,1.8998
-cpu,cpu,random,student_fp32,8,4.0,3,0.6144,0.5613,0.6263
-cpu,cpu,random,student_fp32_onnx,1,4.0,3,0.3246,0.3229,0.3607
-cpu,cpu,random,student_fp32_onnx,8,4.0,3,0.1636,0.1636,0.1927
-cpu,cpu,random,student_int8_onnx,1,4.0,3,0.5257,0.5235,0.6783
-cpu,cpu,random,student_int8_onnx,8,4.0,3,0.3246,0.3246,0.3255
-cpu,cpu,random,teacher_fp32,1,4.0,3,217.8801,217.4234,220.7917
-cpu,cpu,random,teacher_fp32,8,4.0,3,214.5176,210.4391,214.9645
+cpu,cpu,random,mini_fp32,1,4.0,3,3.46115,3.35396,3.520021
+cpu,cpu,random,mini_fp32,8,4.0,3,1.083361,1.080974,1.113803
+cpu,cpu,random,student_fp16,1,4.0,3,7.529865,7.52438,7.539431
+cpu,cpu,random,student_fp16,8,4.0,3,1.848146,1.845428,2.008982
+cpu,cpu,random,student_fp32,1,4.0,3,1.61259,1.60853,1.89984
+cpu,cpu,random,student_fp32,8,4.0,3,0.614364,0.561252,0.626274
+cpu,cpu,random,student_fp32_onnx,1,4.0,3,0.3246,0.322935,0.360665
+cpu,cpu,random,student_fp32_onnx,8,4.0,3,0.163634,0.163614,0.192696
+cpu,cpu,random,student_int8_onnx,1,4.0,3,0.525726,0.523535,0.678265
+cpu,cpu,random,student_int8_onnx,8,4.0,3,0.324634,0.32455,0.325464
+cpu,cpu,random,teacher_fp32,1,4.0,3,217.880126,217.42343,220.791725
+cpu,cpu,random,teacher_fp32,8,4.0,3,214.517597,210.439123,214.964488
 gpu,NVIDIA A100 80GB PCIe,val,mini_fp32,1,,3,2.0519,1.9737,2.0877
 gpu,NVIDIA A100 80GB PCIe,val,mini_fp32,256,,3,0.0156,0.0156,0.0156
 gpu,NVIDIA A100 80GB PCIe,val,student_fp16,1,,3,4.4085,4.401,4.4713

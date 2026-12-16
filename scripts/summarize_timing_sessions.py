@@ -67,7 +67,8 @@ def main(argv: list[str] | None = None) -> None:
     parts = ([cpu_rows(args.cpu)] if args.cpu else []) + ([gpu_rows(args.gpu)] if args.gpu else [])
     table = summarize(pd.concat(parts, ignore_index=True))
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    table.round(4).to_csv(args.output, index=False)
+    # A batch of 256 takes a few microseconds per ECG, so 4 decimals would round it by over 1 percent.
+    table.round(6).to_csv(args.output, index=False)
     print(table.round(4).to_string(index=False))
 
 
