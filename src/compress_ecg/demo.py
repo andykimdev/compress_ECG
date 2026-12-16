@@ -4,7 +4,7 @@ Count how many ECGs each model reads in a fixed time, for the live demo.
 Purpose:
 - Run one model's turn and report its count while it works.
 - Wrap a PyTorch or ONNX model so each call reads the next single ECG.
-- Read each model's Test AUROC and parameter count from the committed result files.
+- Read each model's Test scores and parameter count from the committed result files.
 
 Special Notes:
 - The ECGs are random numbers in the shape of an ECG, so no patient data is used.
@@ -25,8 +25,15 @@ from torch import nn
 # Demo key to the name on screen, then the model's name in estimates.csv and in the CPU benchmark files.
 MODELS = {
     "teacher": ("Foundation Model", "Teacher", "teacher_fp32"),
-    "mini": ("FDA Approved Model", "EchoNext-Mini", "mini_fp32"),
+    "mini": ("FDA Cleared Model (Research)", "EchoNext-Mini", "mini_fp32"),
     "student": ("HPML Goat\u2019s Model", "Student", "student_fp32"),
+}
+
+# Demo key to the calibration and metric columns of estimates.csv.
+SCORES = {
+    "auroc": ("none", "auroc"),
+    "auroc_80s": ("none", "auroc age 80 to 89"),
+    "calibration_error": ("recalibrated", "ece"),
 }
 
 
@@ -137,24 +144,29 @@ def onnx_reader(
 
 def load_facts(results_dir: str | Path) -> dict[str, dict]:
     """
-    Read each model's Test AUROC and parameter count from the committed results.
+    Read each model's Test scores and parameter count from the committed results.
 
     Args:
         results_dir: The repository's results folder.
 
     Returns:
-        Demo key to name (as shown on screen), auroc (times 100), and parameters, in the order the page shows them.
+        Demo key to name (as shown on screen), parameters, and the SCORES (times 100), in the order the page
+        shows them.
 
     Raises:
         ValueError: When the files do not agree on exactly one value for a model.
     """
     results_dir = Path(results_dir)
     estimates = pd.read_csv(results_dir / "significance/test/estimates.csv")
-    overall = estimates.query("precision == 'fp32' and calibration == 'none' and metric == 'auroc'")
+    estimates = estimates[estimates["precision"] == "fp32"]
     # The benchmark repeats the count on every row, one per batch size and thread count.
     benchmarks = pd.concat(
         pd.read_csv(results_dir / f"profiling/cpu_benchmark_{part}.csv") for part in ("teacher", "final")
     )
+
+    def score(model: str, calibration: str, metric: str) -> float:
+        rows = estimates[(estimates["calibration"] == calibration) & (estimates["metric"] == metric)]
+        return round(one(rows, model, "estimate") * 100, 3)
 
     def one(table: pd.DataFrame, model: str, column: str) -> float:
         values = table.loc[table["model"] == model, column].unique()
@@ -165,8 +177,8 @@ def load_facts(results_dir: str | Path) -> dict[str, dict]:
     return {
         key: {
             "name": label,
-            "auroc": one(overall, name, "estimate") * 100,
             "parameters": int(one(benchmarks, benchmark_name, "parameter_count")),
+            **{key: score(name, *columns) for key, columns in SCORES.items()},
         }
         for key, (label, name, benchmark_name) in MODELS.items()
     }

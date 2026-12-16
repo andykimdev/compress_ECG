@@ -42,7 +42,13 @@ def write_results(root, *, student_counts=("500",)):
         "EchoNext-Mini,fp32,none,auroc,1,0.7,0.6,0.8\n"
         "Student,fp32,none,auroc,6,0.8,0.7,0.9\n"
         "Student,int8,none,auroc,6,0.1,0.0,0.2\n"
-        "Student,fp32,none,auroc age 80 to 89,6,0.2,0.1,0.3\n"
+        "Teacher,fp32,none,auroc age 80 to 89,1,0.6,0.5,0.7\n"
+        "EchoNext-Mini,fp32,none,auroc age 80 to 89,1,0.4,0.3,0.5\n"
+        "Student,fp32,none,auroc age 80 to 89,6,0.5,0.4,0.6\n"
+        "Student,fp32,none,ece,6,0.3,0.2,0.4\n"
+        "Teacher,fp32,recalibrated,ece,1,0.03,0.02,0.04\n"
+        "EchoNext-Mini,fp32,recalibrated,ece,1,0.02,0.01,0.03\n"
+        "Student,fp32,recalibrated,ece,6,0.01,0.0,0.02\n"
     )
     header = "model,batch_size,parameter_count\n"
     (root / "profiling/cpu_benchmark_teacher.csv").write_text(header + "teacher_fp32,1,3000\n")
@@ -79,13 +85,22 @@ def test_a_turn_without_any_time_is_refused():
         list(turn_counts(lambda: None, 0))
 
 
-def test_facts_pair_each_models_test_auroc_with_its_parameter_count(tmp_path):
+def test_facts_pair_each_models_test_scores_with_its_parameter_count(tmp_path):
     write_results(tmp_path)
 
     assert load_facts(tmp_path) == {
-        "teacher": {"name": "Foundation Model", "auroc": 90.0, "parameters": 3000},
-        "mini": {"name": "FDA Approved Model", "auroc": 70.0, "parameters": 700},
-        "student": {"name": "HPML Goat\u2019s Model", "auroc": 80.0, "parameters": 500},
+        "teacher": {
+            "name": "Foundation Model", "parameters": 3000,
+            "auroc": 90.0, "auroc_80s": 60.0, "calibration_error": 3.0,
+        },
+        "mini": {
+            "name": "FDA Cleared Model (Research)", "parameters": 700,
+            "auroc": 70.0, "auroc_80s": 40.0, "calibration_error": 2.0,
+        },
+        "student": {
+            "name": "HPML Goat\u2019s Model", "parameters": 500,
+            "auroc": 80.0, "auroc_80s": 50.0, "calibration_error": 1.0,
+        },
     }
 
 
