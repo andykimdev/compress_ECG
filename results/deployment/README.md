@@ -64,10 +64,29 @@ regular PyTorch.
 The table comes from [`speedups/summary.csv`](speedups/summary.csv), and the sessions from
 [`speedups/gpu/`](speedups/gpu).
 
+### AMD EPYC 9654 CPU
+
+Median ms per batch over 12 sessions on 4 threads.
+
+| Way of running | 1 ECG | 8 ECGs | 64 ECGs |
+|---|---|---|---|
+| Regular PyTorch | 1.61 (1.59 to 1.84) | 4.42 (4.37 to 4.47) | 12.94 (12.74 to 13.62) |
+| Fused PyTorch | 1.27 (1.26 to 1.50), 1.3 times | 3.95 (3.92 to 4.45), 1.1 times | 12.07 (11.95 to 12.15), 1.1 times |
+| `torch.compile` | 1.02 (1.01 to 1.04), 1.6 times | 3.39 (3.35 to 3.82), 1.3 times | 11.74 (11.67 to 12.00), 1.1 times |
+| ONNX Runtime | **0.33 (0.32 to 0.39), 4.9 times** | **1.30 (1.30 to 1.31), 3.4 times** | **9.18 (9.13 to 10.84), 1.4 times** |
+
+- **Fastest way:** ONNX Runtime at every batch size. Its slowest session beats the fastest session of
+  every other way.
+- **Batch size:** The gaps shrink as batches grow, from 4.9 times for 1 ECG to 1.4 times for 64.
+- **Warm-up:** Each timing follows 300 warm-up calls. With only 5, ONNX Runtime can run near 0.5 ms for
+  its first 30 calls or so before it settles at 0.33 ms.
+
+The sessions are in [`speedups/cpu/`](speedups/cpu).
+
 ### Apple M2 laptop CPU
 
 The same four ways on a laptop with 1 thread, with a profile of each, are in the
-[chart and write-up](t08/analysis.md). Compare its times only with each other, not with the table above.
+[chart and write-up](t08/analysis.md). Compare its times only with each other, not with the tables above.
 
 ## Reproduce the summaries
 
@@ -76,5 +95,5 @@ python scripts/cost_per_million.py --sessions results/profiling/timing_sessions.
 python scripts/plot_pareto.py --overall results/audit/val/overall.csv \
   --groups results/audit/val/groups.csv --cost results/deployment/cost_per_million.csv
 python scripts/plot_deployment_summary.py
-python scripts/summarize_speedups.py --folders results/deployment/speedups/gpu
+python scripts/summarize_speedups.py --folders results/deployment/speedups/cpu results/deployment/speedups/gpu
 ```
