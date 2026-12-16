@@ -100,15 +100,15 @@ end, so the first column explains each one with the profile in hand.
 
 The last row is a training change, timed in 3 alternating rounds with 4 loader workers. The files are
 in [`results/student/profiling/`](results/student/profiling). We also compared `torch.compile`,
-operator fusion, and ONNX Runtime on an Apple M2 laptop, with a profile of each, in the
-[speedup write-up](results/deployment/t08/analysis.md).
+operator fusion, and ONNX Runtime [on the GPU](results/deployment/README.md#speedup-experiment) and on
+an Apple M2 laptop, with a [profile of each](results/deployment/t08/analysis.md).
 
 ---
 
 ## 4. Results Summary
 
 The baseline is the Teacher. The optimized model is the final Student in ONNX Runtime FP32, the
-fastest version on both devices. Speed is the median of 3 sessions, and accuracy is the mean of 6 seeds.
+fastest version we measured for one ECG at a time on both devices. Speed is the median of 3 sessions, and accuracy is the mean of 6 seeds.
 
 | Metric | Baseline | Optimized | Change | Source |
 | --- | --- | --- | --- | --- |
@@ -299,6 +299,8 @@ every choice was frozen. Our target was an AUROC within about 2 points of the Te
 - **ONNX Runtime:** This gives the same predictions 5.0 times faster on the CPU at batch 1 and 3.8 times
   at batch 8. On the GPU it is 2.8 times faster at batch 1 and 1.8 times at batch 256. Both gains are
   larger at batch 1, where the profiles show the least time in the math itself.
+- **torch.compile on the GPU:** It is 2.2 times faster than regular PyTorch at batch 1, behind ONNX
+  Runtime at 2.8 times. At batch 256 it is the fastest, at 2.1 times against 1.8 for ONNX Runtime.
 - **What did not work, FP16 on CPU:** It is 4.7 times slower than FP32 at batch 1. The EPYC 9654 has no
   instructions for 16-bit arithmetic in this format.
 - **What did not work, INT8 for speed:** It is 1.6 times slower than ONNX FP32 on the CPU. The INT8

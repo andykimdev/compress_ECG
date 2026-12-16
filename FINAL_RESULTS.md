@@ -183,6 +183,8 @@ arithmetic, so a CPU that has them could rank FP16 differently.
 - **CPU times:** 4 pinned threads of an AMD EPYC 9654, 30 timed calls per session after 5 warm-up
   calls, except the Teacher, with 10 and 2 because it is slow on CPU.
 - **GPU times:** An NVIDIA RTX PRO 6000, 50 timed calls per session after 10 warm-up calls.
+  PyTorch's FP32 rows keep its default, which lets the GPU run convolutions in TF32, a faster format with
+  fewer digits.
 - **Scoring device:** The FP32 and FP16 Students were scored on a GPU, and INT8 on a CPU.
 - **Random ECGs:** Both devices time the same made-up input, random numbers in the shape of an ECG,
   so anyone can repeat the timing without patient data.

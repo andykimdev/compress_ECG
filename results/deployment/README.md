@@ -35,7 +35,39 @@ A circled point is one that no other point beats on both axes. [Points CSV](pare
 
 ## Speedup experiment
 
-The separate Student speedup experiment ran on an Apple M2 **CPU**. Its chart compares how long four ways of running the model took on the same machine. [Student speedup chart and write-up](t08/analysis.md)
+We ran the final Student four ways. Each gives the same scores, so only the speed changes.
+
+- **Regular PyTorch:** The starting point.
+- **Fused PyTorch:** Folds each normalization step into the convolution before it.
+- **`torch.compile`:** Lets PyTorch turn the whole model into one optimized program.
+- **ONNX Runtime:** Exports the model to a different engine.
+
+### NVIDIA RTX PRO 6000 GPU
+
+Median ms per batch over 3 sessions, with the lowest and highest in brackets, and the speedup over
+regular PyTorch.
+
+| Way of running | 1 ECG | 8 ECGs | 256 ECGs |
+|---|---|---|---|
+| Regular PyTorch | 1.81 (1.81 to 1.87) | 1.82 (1.81 to 1.88) | 1.94 (1.93 to 1.99) |
+| Fused PyTorch | 1.36 (1.35 to 1.38), 1.3 times | 1.34 (1.34 to 1.38), 1.4 times | 1.44 (1.44 to 1.47), 1.3 times |
+| `torch.compile` | 0.81 (0.81 to 0.84), 2.2 times | 0.80 (0.80 to 0.83), 2.3 times | **0.94 (0.93 to 0.95), 2.1 times** |
+| ONNX Runtime | **0.64 (0.64 to 0.74), 2.8 times** | **0.65 (0.64 to 0.75), 2.8 times** | 1.08 (1.07 to 1.09), 1.8 times |
+
+- **Fastest way:** ONNX Runtime for 1 or 8 ECGs, and `torch.compile` for 256. The session ranges do not
+  overlap in any column.
+- **Batch size:** Regular PyTorch takes almost the same time for 1 ECG as for 256, so most of its time
+  is not the math.
+- **Same scores:** The three PyTorch versions agree within 0.000003 in their raw scores when the GPU
+  uses full 32-bit math. The timings use PyTorch's default, TF32, which keeps fewer digits.
+
+The table comes from [`speedups/summary.csv`](speedups/summary.csv), and the sessions from
+[`speedups/gpu/`](speedups/gpu).
+
+### Apple M2 laptop CPU
+
+The same four ways on a laptop with 1 thread, with a profile of each, are in the
+[chart and write-up](t08/analysis.md). Compare its times only with each other, not with the table above.
 
 ## Reproduce the summaries
 
@@ -44,4 +76,5 @@ python scripts/cost_per_million.py --sessions results/profiling/timing_sessions.
 python scripts/plot_pareto.py --overall results/audit/val/overall.csv \
   --groups results/audit/val/groups.csv --cost results/deployment/cost_per_million.csv
 python scripts/plot_deployment_summary.py
+python scripts/summarize_speedups.py --folders results/deployment/speedups/gpu
 ```
