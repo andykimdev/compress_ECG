@@ -7,12 +7,12 @@ on one NVIDIA RTX PRO 6000 GPU. [Cost CSV, with larger batches](cost_per_million
 
 | Model | CPU | GPU |
 |---|---:|---:|
-| Student FP32 (ONNX Runtime) | $0.0113 | $0.32 |
-| Student INT8 (ONNX Runtime) | $0.0183 | $0.61 |
-| Student FP32 (PyTorch) | $0.0560 | $0.90 |
+| Student FP32 (ONNX Runtime) | $0.0112 | $0.32 |
+| Student INT8 (ONNX Runtime) | $0.0181 | $0.61 |
+| Student FP32 (PyTorch) | $0.0554 | $0.93 |
 | EchoNext-Mini FP32 | $0.12 | $1.08 |
-| Student FP16 | $0.26 | $1.76 |
-| Teacher FP32 | $7.57 | $2.74 |
+| Student FP16 | $0.26 | $1.80 |
+| Teacher FP32 | $7.47 | $2.74 |
 
 ![Estimated cost per million ECGs for six models, with CPU and GPU estimates shown separately.](cost_summary.png)
 
@@ -44,7 +44,7 @@ We ran the final Student four ways. Each gives the same scores, so only the spee
 
 ### NVIDIA RTX PRO 6000 GPU
 
-Median ms per batch over 3 sessions, with the lowest and highest in brackets, and the speedup over
+Median ms per batch over 3 sessions of 50 timed calls after 10 warm-up calls, with the lowest and highest in brackets, and the speedup over
 regular PyTorch.
 
 | Way of running | 1 ECG | 8 ECGs | 256 ECGs |

@@ -60,12 +60,12 @@ tested in the claims table instead, where the same bias makes the test more caut
 
 | Model | Parameters | Weight size | CPU ms per ECG, batch 1 | CPU ms per ECG, batch 8 | GPU ms per ECG, batch 1 | GPU ms per ECG, batch 256 | CPU cost per million ECGs | GPU cost per million ECGs |
 |---|---|---|---|---|---|---|---|---|
-| Teacher | 90,383,340 | 361.5 MB | 217.88 (217.42 to 220.79) | 214.52 (210.44 to 214.96) | 5.49 (5.47 to 5.49) | 1.20 (1.19 to 1.21) | $7.57 | $2.74 |
-| EchoNext-Mini | 1,046,080 | 4.20 MB | 3.46 (3.35 to 3.52) | 1.08 (1.08 to 1.11) | 2.16 (2.09 to 2.20) | 0.0085 (0.0084 to 0.0087) | $0.12 | $1.08 |
-| Final Student, FP32 | 104,436 | 0.42 MB | 1.61 (1.61 to 1.90) | 0.61 (0.56 to 0.63) | 1.81 (1.80 to 1.87) | 0.0075 (0.0075 to 0.0077) | $0.0560 | $0.90 |
-| Final Student, FP16 | 104,436 | 0.21 MB | 7.53 (7.52 to 7.54) | 1.85 (1.85 to 2.01) | 3.53 (3.52 to 3.62) | 0.0096 (0.0094 to 0.0098) | $0.26 | $1.76 |
-| Final Student, ONNX FP32 | 104,436 | 0.42 MB | 0.32 (0.32 to 0.36) | 0.16 (0.16 to 0.19) | 0.65 (0.63 to 0.72) | 0.0042 (0.0041 to 0.0043) | $0.0113 | $0.32 |
-| Final Student, ONNX INT8 | 104,436 | 0.11 MB | 0.53 (0.52 to 0.68) | 0.32 (0.32 to 0.33) | 1.22 (1.22 to 1.34) | 0.0069 (0.0068 to 0.0069) | $0.0183 | $0.61 |
+| Teacher | 90,383,340 | 361.5 MB | 215.23 (214.93 to 215.86) | 214.84 (214.73 to 215.04) | 5.48 (5.47 to 5.48) | 1.32 (1.32 to 1.33) | $7.47 | $2.74 |
+| EchoNext-Mini | 1,046,080 | 4.20 MB | 3.35 (3.35 to 3.37) | 1.08 (1.07 to 1.08) | 2.15 (2.10 to 2.19) | 0.0085 (0.0084 to 0.0087) | $0.12 | $1.08 |
+| Final Student, FP32 | 104,436 | 0.42 MB | 1.60 (1.59 to 1.60) | 0.56 (0.55 to 0.56) | 1.85 (1.84 to 1.88) | 0.0078 (0.0077 to 0.0078) | $0.0554 | $0.93 |
+| Final Student, FP16 | 104,436 | 0.21 MB | 7.51 (7.50 to 7.51) | 1.85 (1.84 to 1.85) | 3.59 (3.59 to 3.60) | 0.0099 (0.0099 to 0.0102) | $0.26 | $1.80 |
+| Final Student, ONNX FP32 | 104,436 | 0.42 MB | 0.32 (0.32 to 0.39) | 0.16 (0.16 to 0.16) | 0.64 (0.64 to 0.69) | 0.0042 (0.0042 to 0.0042) | $0.0112 | $0.32 |
+| Final Student, ONNX INT8 | 104,436 | 0.11 MB | 0.52 (0.52 to 0.59) | 0.32 (0.32 to 0.33) | 1.22 (1.20 to 1.32) | 0.0069 (0.0067 to 0.0070) | $0.0181 | $0.61 |
 
 CPU and GPU times are measured the same way. Each session times random ECGs and keeps its median
 call, and the table shows the median of 3 sessions with the lowest and highest in brackets. The
@@ -128,14 +128,14 @@ and highest ratio across sessions.
 
 | Claim | Batch 1 | Batch 8 | Supported |
 |---|---|---|---|
-| The Student runs faster than the Teacher on CPU | 135 times (114 to 137) | 349 times (336 to 383) | Yes |
-| The Student runs faster than EchoNext-Mini on CPU | 2.1 times (1.8 to 2.2) | 1.8 times (1.7 to 2.0) | Yes |
-| ONNX FP32 runs faster than the same Student in PyTorch on CPU | 5.0 times (4.5 to 5.9) | 3.8 times (2.9 to 3.8) | Yes |
-| ONNX INT8 runs slower than ONNX FP32 on CPU | 1.6 times (1.5 to 2.1) | 2.0 times (1.7 to 2.0) | Yes |
-| FP16 runs slower than FP32 on CPU | 4.7 times (4.0 to 4.7) | 3.0 times (2.9 to 3.6) | Yes, on this CPU |
-| The Student runs faster than the Teacher on the RTX PRO 6000 | 3.0 times (2.9 to 3.1) | 160 times (154 to 162) at batch 256 | Yes |
-| The Student runs faster than EchoNext-Mini on the RTX PRO 6000 | 1.19 times (1.12 to 1.22) | 1.13 times (1.08 to 1.16) at batch 256 | Yes, by about 10% to 20% |
-| ONNX FP32 runs faster than the same Student in PyTorch on the RTX PRO 6000 | 2.8 times (2.5 to 3.0) | 1.8 times (1.7 to 1.9) at batch 256 | Yes |
+| The Student runs faster than the Teacher on CPU | 135 times (134 to 136) | 386 times (383 to 393) | Yes |
+| The Student runs faster than EchoNext-Mini on CPU | 2.1 times (2.1 to 2.1) | 1.9 times (1.9 to 2.0) | Yes |
+| ONNX FP32 runs faster than the same Student in PyTorch on CPU | 4.9 times (4.1 to 5.0) | 3.4 times (3.3 to 3.4) | Yes |
+| ONNX INT8 runs slower than ONNX FP32 on CPU | 1.6 times (1.3 to 1.8) | 2.0 times (2.0 to 2.0) | Yes |
+| FP16 runs slower than FP32 on CPU | 4.7 times (4.7 to 4.7) | 3.3 times (3.3 to 3.4) | Yes, on this CPU |
+| The Student runs faster than the Teacher on the RTX PRO 6000 | 3.0 times (2.9 to 3.0) | 170 times (169 to 172) at batch 256 | Yes |
+| The Student runs faster than EchoNext-Mini on the RTX PRO 6000 | 1.16 times (1.12 to 1.19) | 1.10 times (1.08 to 1.13) at batch 256 | Yes, by about 10% to 20% |
+| ONNX FP32 runs faster than the same Student in PyTorch on the RTX PRO 6000 | 2.9 times (2.7 to 2.9) | 1.8 times (1.8 to 1.9) at batch 256 | Yes |
 | ONNX INT8 runs slower than ONNX FP32 on the RTX PRO 6000 | 1.9 times (1.7 to 2.1) | 1.6 times (1.6 to 1.7) at batch 256 | Yes |
 
 The FP16 result on CPU is about this processor. The EPYC 9654 has no instructions for 16-bit (FP16)
@@ -147,14 +147,13 @@ arithmetic, so a CPU that has them could rank FP16 differently.
 |---|---|---|
 | Final Student training | 6 seeds on an NVIDIA L4, then the same 6 seeds retrained on an RTX PRO 6000 | Validation means 83.17 and 83.31, not distinguishable (p = 0.41) |
 | INT8 calibration draw | 3 draws of 512 training ECGs for each of the 6 seeds | Validation AUROC moved by 0.08 to 0.20 points within a seed. The draw means were 83.03, 83.03, and 83.05 |
-| CPU timing | 3 sessions on the same 4 pinned cores | Highest to lowest within 12% for every row except three, where the second session was slow: ONNX INT8 at batch 1 (30%), the FP32 Student at batch 1 (18%), and ONNX FP32 at batch 8 (18%). The medians shown are not moved by one slow session |
-| CPU timing with a longer warm-up, every row except the Teacher | 3 sessions on the same cores, with 300 warm-up calls in place of 5 | Medians within 3.2% of the table, except the FP32 Student at batch 8, which is 9.4% faster (0.56 ms). ONNX FP32 at batch 1 can run near 0.5 ms for its first 30 calls or so, then settles at 0.32 ms |
-| GPU timing on the RTX PRO 6000, PyTorch rows | 3 sessions on one card on Dec 15 | Highest to lowest within 5.1% for every row |
-| GPU timing on the RTX PRO 6000, ONNX rows | 3 sessions on a second card on Dec 15 | Highest to lowest within 14% at batch 1 and 3.4% at batch 256 |
-| The PyTorch Student on that second card | 3 sessions, alternating with the ONNX ones | Medians 3.1% (batch 1) and 4.1% (batch 256) slower than the table. One batch 256 session was slow, at 0.0101 ms. These check the card and are not in the table |
-| GPU timing on Validation ECGs instead of random ones | 3 sessions of each on that card, alternating | Medians within 3.8%, some higher and some lower, and the ranges overlap in every row. Speed does not measurably depend on what the ECG shows |
-| GPU timing on other RTX PRO 6000 cards | 3 sessions on each of two cards on Dec 13 and 1 on Dec 10, on Validation ECGs | Medians within 3.0% of the table in every row |
-| GPU timing on an A100 | 3 sessions on Validation ECGs | Within 6% for every row except the FP32 Student at batch 256 (21%, one slow session). This is a different GPU model, so it is a cross-check only, not a table value |
+| CPU timing | 3 sessions on the same 4 pinned cores | Highest to lowest within 2.4% for every row except ONNX at batch 1, where one session ran slower (FP32 22%, INT8 13%) |
+| GPU timing on the RTX PRO 6000 | 3 sessions on one card | Highest to lowest within 5.0% for every row except ONNX at batch 1 (FP32 8%, INT8 11%) |
+| GPU timing on a second RTX PRO 6000 | 3 sessions of every row | Medians within 3.1% of the table in every row |
+| The whole table with a short warm-up | 3 sessions of every row, with 2 to 10 warm-up calls | Medians within 3.4% of the table except two. The FP32 Student at batch 8 was 10% slower, and the Teacher at batch 256 was 9% faster |
+| The Teacher and Student under 90 seconds of GPU load | One run of each at batch 256 | The Teacher slows from 1.19 to 1.31 ms per ECG as the GPU reaches its power limit and 85 degrees C. The Student stays between 0.0076 and 0.0079 |
+| GPU timing on Validation ECGs instead of random ones | 3 sessions of each on one card, alternating, with the short warm-up | Medians within 2.9%, some higher and some lower, and the ranges overlap in every row. Speed does not measurably depend on what the ECG shows |
+| GPU timing on an A100 | 3 sessions on Validation ECGs, with the short warm-up | Highest to lowest within 6% for every row except the FP32 Student at batch 256 (21%, one slow session). This is a different GPU model, so it is a cross-check only, not a table value |
 
 ## How to read the tables
 
@@ -181,9 +180,10 @@ arithmetic, so a CPU that has them could rank FP16 differently.
   same cutoff. It is 0 for the FP32 Student by definition and does not apply to the Teacher or
   EchoNext-Mini, which are not compressed versions of it.
 - **Weight size:** The bytes of the weights and buffers, at each model's stored precision.
-- **CPU times:** 4 pinned threads of an AMD EPYC 9654, 30 timed calls per session after 5 warm-up
-  calls, except the Teacher, with 10 and 2 because it is slow on CPU.
-- **GPU times:** An NVIDIA RTX PRO 6000, 50 timed calls per session after 10 warm-up calls.
+- **CPU times:** 4 pinned threads of an AMD EPYC 9654, 100 timed calls per session after 300
+  warm-up calls, except the Teacher, with 20 and 20 because it is slow on CPU. The long warm-up
+  matters: ONNX Runtime can run near 0.5 ms for its first 30 calls or so before it settles at 0.32 ms.
+- **GPU times:** An NVIDIA RTX PRO 6000, 100 timed calls per session after 300 warm-up calls.
   PyTorch's FP32 rows keep its default, which lets the GPU run convolutions in TF32, a faster format with
   fewer digits.
 - **Scoring device:** The FP32 and FP16 Students were scored on a GPU, and INT8 on a CPU.
@@ -201,17 +201,16 @@ arithmetic, so a CPU that has them could rank FP16 differently.
   from the seed folders in [`results/student/`](results/student)
 - **INT8 calibration draws:** [`results/significance/int8_calibration_draws.csv`](results/significance/int8_calibration_draws.csv)
 - **CPU and GPU times:** [`results/profiling/timing_sessions.csv`](results/profiling/timing_sessions.csv),
-  in the rows with `random` inputs, from the `cpu_*`, `gpu_rtx_g5_random_*`, and
-  `gpu_rtx_g4_random_onnx_*` session files in [`results/profiling/sessions/`](results/profiling/sessions)
+  in the rows with `random` inputs, from the `cpu_*` and `gpu_*`
+  session files in [`results/profiling/sessions/`](results/profiling/sessions)
 - **Costs:** [`results/deployment/cost_per_million.csv`](results/deployment/cost_per_million.csv), from the
   times above and the prices in [`configs/inference_prices.json`](configs/inference_prices.json)
-- **Long warm-up check:** [`results/profiling/sessions/long_warmup/`](results/profiling/sessions/long_warmup)
-- **Second card check:** [`results/profiling/sessions/card_check/`](results/profiling/sessions/card_check)
+- **Second card check:** [`results/profiling/checks_second_card.csv`](results/profiling/checks_second_card.csv)
+- **Sustained load check:** [`results/profiling/sustained_load.csv`](results/profiling/sustained_load.csv)
 - **Profiler traces:** [`results/profiling/traces/`](results/profiling/traces), one forward pass per file
-- **GPU cross-checks:** The rows with `val` inputs in the same file, from the other `gpu_*` session
-  files. The Dec 10 session is in [`results/student/final_speed_gpu.json`](results/student/final_speed_gpu.json),
-  [`results/teacher/final_speed_gpu.json`](results/teacher/final_speed_gpu.json), and
-  [`results/baselines/mini_speed_gpu.json`](results/baselines/mini_speed_gpu.json)
+- **Short warm-up, Validation ECG, and A100 checks:**
+  [`results/profiling/checks_short_warmup.csv`](results/profiling/checks_short_warmup.csv), from the older
+  sessions in [`results/profiling/sessions/short_warmup/`](results/profiling/sessions/short_warmup)
 - **Weight sizes:** [`results/profiling/weight_bytes.csv`](results/profiling/weight_bytes.csv)
 
 ## How to reproduce
