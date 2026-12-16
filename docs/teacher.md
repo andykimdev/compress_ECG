@@ -56,10 +56,10 @@ Keep the file private. Share it only with team members who signed the data use a
 ## Use the Teacher's outputs
 
 Most roles never load the Teacher. They read its saved predictions, which follow the shared run
-format in the [README](../README.md#the-two-shared-formats).
+format in the [project guide](project_guide.md#the-two-shared-formats).
 
 Run the Teacher once on the Training and Validation ECGs. This needs the Teacher environment
-from the README's Teacher setup, the ECG-FM weights from `scripts/download_weights.sh`, and a
+from the README's [Teacher setup](../README.md#teacher-setup), the ECG-FM weights from `scripts/download_weights.sh`, and a
 GPU.
 
 ```bash

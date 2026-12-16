@@ -27,14 +27,14 @@ The other settings are temperature 2, learning rate 0.001, batch size 32, and 4 
 `configs/student_distill.json` and `configs/student_labels_only.json` hold them. The spread is the
 standard deviation over the 6 seeds.
 
-Each folder holds three files.
+Each folder holds these files.
 
 - **`history.json`:** Every epoch's losses, Validation scores, time, speed, and peak GPU memory.
 - **`training_config.json`:** The settings and the manifest of the Teacher run that was copied.
 - **`val_metrics.json`:** AUROC and Brier score of the saved epoch for all 12 outputs.
+- **`best_student.pt`:** The weights of the saved epoch, only for the final Student.
 
-The weights and the per-patient predictions stay on the lab server, under
-`cnn_profiling_2/student-distill/checkpoints/student` and `cnn_profiling_2/student-distill/runs`.
+The other groups' weights and all per-patient predictions stay on the lab server.
 
 ## FP16 and INT8 Students
 
