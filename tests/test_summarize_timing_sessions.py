@@ -16,7 +16,7 @@ def test_sessions_give_the_median_and_range_per_setting(tmp_path, load_script):
     for index, (card, latency) in enumerate((("A100", 0.9), ("RTX", 0.5))):
         path = tmp_path / f"gpu_{index}.json"
         path.write_text(json.dumps({"model": "student", "gpu": card, "inputs": "random",
-                                    "rows": [{"precision": "fp32", "batch_size": 1, "ms_per_ecg": latency}]}))
+                                    "rows": [{"precision": "fp32", "batch_size": 1, "ms_per_batch": latency}]}))
         gpus.append(path)
     output = tmp_path / "summary.csv"
 
@@ -46,7 +46,7 @@ def test_sessions_on_random_and_validation_ecgs_stay_apart(tmp_path, load_script
     for name, source, latency in (("new", {"inputs": "random"}, 1.0), ("old", {"split": "val"}, 2.0)):
         (tmp_path / f"{name}.json").write_text(json.dumps({
             "model": "student", "gpu": "RTX", **source,
-            "rows": [{"precision": "fp32", "batch_size": 1, "ms_per_ecg": latency}],
+            "rows": [{"precision": "fp32", "batch_size": 1, "ms_per_batch": latency}],
         }))
     output = tmp_path / "summary.csv"
 
@@ -54,3 +54,16 @@ def test_sessions_on_random_and_validation_ecgs_stay_apart(tmp_path, load_script
 
     table = pd.read_csv(output)
     assert list(zip(table["inputs"], table["median_ms_per_ecg"])) == [("random", 1.0), ("val", 2.0)]
+
+
+def test_a_gpu_session_divides_the_batch_time_without_losing_digits(tmp_path, load_script):
+    script = load_script("summarize_timing_sessions")
+    path = tmp_path / "gpu.json"
+    path.write_text(json.dumps({"model": "student", "gpu": "RTX", "inputs": "random", "rows": [
+        {"precision": "fp32_onnx", "batch_size": 256, "ms_per_batch": 1.088, "ms_per_ecg": 0.0042},
+    ]}))
+    output = tmp_path / "summary.csv"
+
+    script.main(["--gpu", str(path), "--output", str(output)])
+
+    assert pd.read_csv(output)["median_ms_per_ecg"].tolist() == [0.00425]
