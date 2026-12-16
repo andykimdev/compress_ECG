@@ -27,6 +27,10 @@ RESOURCES = {
 MARKERS = {"cpu": "o", "gpu": "^"}
 TIMED_STUDENT_SEED = 42
 MIN_FINAL_AUDIT_GROUP_SIZE = 100
+# The ONNX file is the same model, checked against it within 0.001 when exported.
+SCORED_AS = {"student_fp32_onnx": "student_fp32"}
+# ONNX Runtime does not run INT8 convolutions in 8 bits on a GPU, and only the CPU version was scored.
+UNSCORED = [("student_int8_post", "gpu")]
 
 
 def final_audit_runs(table: pd.DataFrame) -> pd.DataFrame:
@@ -86,6 +90,10 @@ def nondominated(x: pd.Series, y: pd.Series, *, higher_x: bool, higher_y: bool) 
 
 
 def chart_points(scores, costs, *, batch_size, cpu_threads):
+    copies = [scores.loc[scores["model"].eq(source)].assign(model=model) for model, source in SCORED_AS.items()]
+    scores = pd.concat([scores, *copies], ignore_index=True)
+    scores = scores.loc[scores["model"].isin(costs["model"]) | ~scores["model"].isin(SCORED_AS)]
+    costs = costs.loc[[pair not in UNSCORED for pair in zip(costs["model"], costs["device"])]]
     selected = costs.loc[costs["batch_size"].eq(batch_size) & (
         costs["device"].eq("gpu") | (costs["device"].eq("cpu") & costs["cpu_threads"].eq(cpu_threads))
     )]

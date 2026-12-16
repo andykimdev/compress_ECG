@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Plot the batch-1 lab costs and the Student's CPU speedup experiment."""
+"""Plot the cost of each model one ECG at a time, and the Student's CPU speedup experiment."""
 
 import argparse
 from pathlib import Path
@@ -27,12 +27,13 @@ BACKEND_LABELS = {
 
 
 def draw_costs(costs, output):
+    costs = costs.loc[costs["batch_size"].eq(1)]
     prices = costs.pivot(index="model", columns="device", values="usd_per_million_ecgs")
     prices = prices.loc[prices.min(axis=1).sort_values().index]
     fig, ax = plt.subplots(figsize=(10, 5.05))
     fig.subplots_adjust(left=.25, right=.94, top=.73, bottom=.18)
     fig.text(.05, .93, "What does it cost to process a million ECGs?", fontsize=20, weight="bold", color=INK)
-    fig.text(.05, .86, "One ECG at a time  ·  lab CPU at 4 threads and lab GPU", fontsize=11, color=MUTED)
+    fig.text(.05, .86, "One ECG at a time  ·  4 threads of an EPYC 9654 CPU, or one RTX PRO 6000 GPU", fontsize=11, color=MUTED)
 
     for device, color, marker, offset in [("cpu", BLUE, "o", -.15), ("gpu", ORANGE, "D", .15)]:
         if device not in prices:

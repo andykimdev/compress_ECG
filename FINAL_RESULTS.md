@@ -58,14 +58,14 @@ tested in the claims table instead, where the same bias makes the test more caut
 
 ![Weight size and time per ECG of each model](results/figures/cost.png)
 
-| Model | Parameters | Weight size | CPU ms per ECG, batch 1 | CPU ms per ECG, batch 8 | GPU ms per ECG, batch 1 | GPU ms per ECG, batch 256 | Cost per million ECGs |
-|---|---|---|---|---|---|---|---|
-| Teacher | 90,383,340 | 361.5 MB | 217.88 (217.42 to 220.79) | 214.52 (210.44 to 214.96) | 5.49 (5.47 to 5.49) | 1.20 (1.19 to 1.21) | Pending |
-| EchoNext-Mini | 1,046,080 | 4.20 MB | 3.46 (3.35 to 3.52) | 1.08 (1.08 to 1.11) | 2.16 (2.09 to 2.20) | 0.0085 (0.0084 to 0.0087) | Pending |
-| Final Student, FP32 | 104,436 | 0.42 MB | 1.61 (1.61 to 1.90) | 0.61 (0.56 to 0.63) | 1.81 (1.80 to 1.87) | 0.0075 (0.0075 to 0.0077) | Pending |
-| Final Student, FP16 | 104,436 | 0.21 MB | 7.53 (7.52 to 7.54) | 1.85 (1.85 to 2.01) | 3.53 (3.52 to 3.62) | 0.0096 (0.0094 to 0.0098) | Pending |
-| Final Student, ONNX FP32 | 104,436 | 0.42 MB | 0.32 (0.32 to 0.36) | 0.16 (0.16 to 0.19) | 0.65 (0.63 to 0.72) | 0.0042 (0.0041 to 0.0043) | Pending |
-| Final Student, ONNX INT8 | 104,436 | 0.11 MB | 0.53 (0.52 to 0.68) | 0.32 (0.32 to 0.33) | 1.22 (1.22 to 1.34) | 0.0069 (0.0068 to 0.0069) | Pending |
+| Model | Parameters | Weight size | CPU ms per ECG, batch 1 | CPU ms per ECG, batch 8 | GPU ms per ECG, batch 1 | GPU ms per ECG, batch 256 | CPU cost per million ECGs | GPU cost per million ECGs |
+|---|---|---|---|---|---|---|---|---|
+| Teacher | 90,383,340 | 361.5 MB | 217.88 (217.42 to 220.79) | 214.52 (210.44 to 214.96) | 5.49 (5.47 to 5.49) | 1.20 (1.19 to 1.21) | $7.57 | $2.74 |
+| EchoNext-Mini | 1,046,080 | 4.20 MB | 3.46 (3.35 to 3.52) | 1.08 (1.08 to 1.11) | 2.16 (2.09 to 2.20) | 0.0085 (0.0084 to 0.0087) | $0.12 | $1.08 |
+| Final Student, FP32 | 104,436 | 0.42 MB | 1.61 (1.61 to 1.90) | 0.61 (0.56 to 0.63) | 1.81 (1.80 to 1.87) | 0.0075 (0.0075 to 0.0077) | $0.0560 | $0.90 |
+| Final Student, FP16 | 104,436 | 0.21 MB | 7.53 (7.52 to 7.54) | 1.85 (1.85 to 2.01) | 3.53 (3.52 to 3.62) | 0.0096 (0.0094 to 0.0098) | $0.26 | $1.76 |
+| Final Student, ONNX FP32 | 104,436 | 0.42 MB | 0.32 (0.32 to 0.36) | 0.16 (0.16 to 0.19) | 0.65 (0.63 to 0.72) | 0.0042 (0.0041 to 0.0043) | $0.0113 | $0.32 |
+| Final Student, ONNX INT8 | 104,436 | 0.11 MB | 0.53 (0.52 to 0.68) | 0.32 (0.32 to 0.33) | 1.22 (1.22 to 1.34) | 0.0069 (0.0068 to 0.0069) | $0.0183 | $0.61 |
 
 CPU and GPU times are measured the same way. Each session times random ECGs and keeps its median
 call, and the table shows the median of 3 sessions with the lowest and highest in brackets. The
@@ -77,6 +77,13 @@ On the GPU, ONNX Runtime runs none of the INT8 model's 36 convolutions in 8 bits
 numbers back to 32 bits, uses its ordinary convolutions, and runs 37 of the conversions on the CPU.
 The INT8 GPU times therefore show what this runtime does, not what 8-bit math could do on this GPU.
 The INT8 quality rows come from the CPU, and no GPU scores were measured.
+
+The cost columns are for one ECG at a time, using the batch 1 times in the same row and published
+cloud prices of $0.125 per hour for a 4 vCPU machine and $1.80 per hour for the GPU. They cover compute
+only and assume the rented machine runs as fast as ours. At batch 1 the GPU is cheaper only for the Teacher. Full batches change that: the ONNX FP32
+Student costs $0.0021 per million ECGs on the GPU at batch 256, against $0.0057 on the CPU at batch 8.
+[Costs at every batch size](results/deployment/cost_per_million.csv) ·
+[Accuracy against speed and cost](results/deployment/README.md)
 
 ## Claims and their tests
 
@@ -193,6 +200,8 @@ arithmetic, so a CPU that has them could rank FP16 differently.
 - **CPU and GPU times:** [`results/profiling/timing_sessions.csv`](results/profiling/timing_sessions.csv),
   in the rows with `random` inputs, from the `cpu_*`, `gpu_rtx_g5_random_*`, and
   `gpu_rtx_g4_random_onnx_*` session files in [`results/profiling/sessions/`](results/profiling/sessions)
+- **Costs:** [`results/deployment/cost_per_million.csv`](results/deployment/cost_per_million.csv), from the
+  times above and the prices in [`configs/inference_prices.json`](configs/inference_prices.json)
 - **Second card check:** [`results/profiling/sessions/card_check/`](results/profiling/sessions/card_check)
 - **Profiler traces:** [`results/profiling/traces/`](results/profiling/traces), one forward pass per file
 - **GPU cross-checks:** The rows with `val` inputs in the same file, from the other `gpu_*` session
@@ -213,6 +222,7 @@ python scripts/run_significance.py --split test
 python scripts/run_significance.py --seed-groups
 python scripts/run_significance.py --int8-draws runs
 python scripts/summarize_timing_sessions.py --cpu results/profiling/sessions/cpu_*.csv --gpu results/profiling/sessions/gpu_*.json
+python scripts/cost_per_million.py --sessions results/profiling/timing_sessions.csv
 python scripts/weight_bytes.py \
   --teacher-checkpoint checkpoints/teacher/runs/soup6_lr1e-05_hlr0.0001_do0.5_tab_ema0.999_ev4_byshd/best.pt \
   --student-checkpoint checkpoints/student/final/student_hlw0.25_s42/best_student.pt \

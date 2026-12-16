@@ -1,5 +1,6 @@
 """Check cost and Pareto calculations that depend on the benchmark and audit schemas."""
 
+import json
 from pathlib import Path
 
 import numpy as np
@@ -46,39 +47,63 @@ def test_pareto_uses_lowest_defined_group_and_cost_direction(load_script):
         script.validation_scores(overall.assign(run=["student_test", "teacher_val"]), groups)
 
 
-def test_final_lab_files_produce_costs_and_pareto_for_all_audited_models(load_script, tmp_path):
-    cost = load_script("cost_per_million")
-    plot = load_script("plot_pareto")
+def test_session_costs_use_the_median_time_on_random_ecgs(load_script, tmp_path):
+    script = load_script("cost_per_million")
+    sessions, rates, output = tmp_path / "sessions.csv", tmp_path / "rates.json", tmp_path / "cost.csv"
+    pd.DataFrame([
+        ("cpu", "cpu", "random", "student_int8_onnx", 1, 4, 0.36),
+        ("gpu", "RTX", "random", "teacher_fp32", 256, None, 3.6),
+        ("gpu", "RTX", "val", "teacher_fp32", 256, None, 99.0),
+    ], columns=["device", "hardware", "inputs", "model", "batch_size", "cpu_threads", "median_ms_per_ecg"],
+    ).to_csv(sessions, index=False)
+    price = {"offering": "test", "source_url": "https://example.com", "checked_on": "2026-12-15"}
+    rates.write_text(json.dumps({"cpu": {"usd_per_hour": 0.1, **price}, "gpu": {"usd_per_hour": 2.0, **price}}))
+
+    script.main(["--sessions", str(sessions), "--rates", str(rates), "--output", str(output)])
+
+    costs = pd.read_csv(output)
+    # 1 million ECGs at 0.36 ms take 0.1 hours, and at 3.6 ms take 1 hour.
+    assert costs[["model", "device", "backend", "batch_size"]].values.tolist() == [
+        ["student_int8_post", "cpu", "onnxruntime", 1], ["teacher_fp32", "gpu", "eager", 256],
+    ]
+    assert costs["usd_per_million_ecgs"].tolist() == pytest.approx([0.01, 2.0])
+
+
+def test_the_onnx_student_is_charted_with_the_scores_of_the_model_it_was_exported_from(load_script):
+    script = load_script("plot_pareto")
+    scores = pd.DataFrame({"model": ["student_fp32", "student_int8_post"], "auroc": [.84, .83], "ece": [.04, .05],
+                           "worst_group_auroc": [.77, .76]})
+    costs = pd.DataFrame([
+        ("student_fp32", "cpu", "eager", 1, 4, 600, .06),
+        ("student_fp32_onnx", "cpu", "onnxruntime", 1, 4, 3000, .01),
+        ("student_int8_post", "cpu", "onnxruntime", 1, 4, 1900, .02),
+        ("student_int8_post", "gpu", "onnxruntime", 1, None, 800, .61),
+    ], columns=["model", "device", "backend", "batch_size", "cpu_threads", "ecgs_per_second", "usd_per_million_ecgs"])
+
+    points, omitted = script.chart_points(scores, costs, batch_size=1, cpu_threads=4)
+
+    # INT8 was only scored on the CPU, so its GPU time has no matching score.
+    assert points[["model", "device", "auroc"]].values.tolist() == [
+        ["student_fp32", "cpu", .84], ["student_fp32_onnx", "cpu", .84], ["student_int8_post", "cpu", .83],
+    ]
+    assert points["pareto_auroc_vs_usd_per_million_ecgs"].tolist() == [False, True, False]
+    assert omitted == []
+
+
+def test_final_sessions_give_every_audited_model_a_cost_and_a_point(load_script, tmp_path):
+    cost, plot = load_script("cost_per_million"), load_script("plot_pareto")
     results = Path(__file__).resolve().parents[1] / "results"
     output = tmp_path / "cost.csv"
-    timing_args = [
-        "--cpu", str(results / "profiling/cpu_benchmark_final.csv"),
-        str(results / "profiling/cpu_benchmark_teacher.csv"),
-        "--gpu", str(results / "baselines/mini_speed_gpu.json"),
-        str(results / "teacher/final_speed_gpu.json"), str(results / "student/final_speed_gpu.json"),
-    ]
-    cost.main([*timing_args, "--output", str(output)])
+
+    cost.main(["--sessions", str(results / "profiling/timing_sessions.csv"), "--output", str(output)])
+
     costs = pd.read_csv(output)
-    assert costs["device"].value_counts().to_dict() == {"cpu": 66, "gpu": 24}
+    assert costs.groupby(["device", "batch_size"])["model"].nunique().to_dict() == {
+        ("cpu", 1): 6, ("cpu", 8): 6, ("gpu", 1): 6, ("gpu", 256): 6,
+    }
     scores = plot.validation_scores(pd.read_csv(results / "audit/val/overall.csv"),
                                     pd.read_csv(results / "audit/val/groups.csv"))
     points, omitted = plot.chart_points(scores, costs, batch_size=1, cpu_threads=4)
-    assert omitted == ["mini_fp16", "student_fp32_onnx", "teacher_bf16"]
-    assert len(points) == 9
-    assert points["model"].nunique() == 5
+    assert (len(points), points["model"].nunique(), omitted) == (11, 6, [])
     assert scores["seed"].dropna().tolist() == [42, 42, 42]
     assert points["worst_group_size"].ge(100).all()
-    int8 = points.loc[points["model"].eq("student_int8_post")].iloc[0]
-    assert int8["auroc"] == pytest.approx(0.8322)
-    assert int8["pareto_auroc_vs_usd_per_million_ecgs"]
-
-    cost.main([*timing_args, "--summary", "--output", str(output)])
-    summary = pd.read_csv(output)
-    assert len(summary) == 10
-    assert summary["batch_size"].eq(1).all()
-    assert summary.loc[summary["device"].eq("cpu"), "cpu_threads"].eq(4).all()
-    cheapest = summary.loc[summary["usd_per_million_ecgs"].idxmin()]
-    assert (cheapest["model"], cheapest["device"]) == ("student_fp32_onnx", "cpu")
-    summary_points, omitted = plot.chart_points(scores, summary, batch_size=1, cpu_threads=4)
-    assert omitted == ["student_fp32_onnx"]
-    pd.testing.assert_frame_equal(summary_points.reset_index(drop=True), points.reset_index(drop=True))

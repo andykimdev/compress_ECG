@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convert the lab's CPU CSV and GPU timing JSONs to compute cost per million ECGs."""
+"""Convert the final timing sessions, or single timing files, to compute cost per million ECGs."""
 
 import argparse
 import json
@@ -52,6 +52,19 @@ def gpu_timings(paths: list[Path]) -> pd.DataFrame:
     return table
 
 
+def session_timings(path: Path) -> pd.DataFrame:
+    """Read the median times on random ECGs, the ones FINAL_RESULTS.md reports."""
+    table = pd.read_csv(path)
+    table = table.loc[table["inputs"].eq("random")]
+    return pd.DataFrame({
+        "model": table["model"].map(deployment_model), "device": table["device"],
+        "backend": np.where(table["model"].str.endswith("_onnx"), "onnxruntime", "eager"),
+        "hardware": table["hardware"], "batch_size": table["batch_size"], "cpu_threads": table["cpu_threads"],
+        "latency_ms_per_batch": table["median_ms_per_ecg"] * table["batch_size"],
+        "ecgs_per_second": 1000 / table["median_ms_per_ecg"], "timing_source": str(path),
+    })
+
+
 def cost_table(timings: pd.DataFrame, rates: dict) -> pd.DataFrame:
     result = timings.copy()
     for field in ("ecgs_per_second", "latency_ms_per_batch", "batch_size", "cpu_threads"):
@@ -79,6 +92,7 @@ def cost_table(timings: pd.DataFrame, rates: dict) -> pd.DataFrame:
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--sessions", type=Path, help="Table from summarize_timing_sessions.py")
     parser.add_argument("--cpu", nargs="+", type=Path, help="CPU timing CSVs from benchmark_cpu.py")
     parser.add_argument("--gpu", nargs="+", type=Path, help="One timing JSON per GPU model family")
     parser.add_argument("--rates", type=Path, default=DEFAULT_RATES)
@@ -89,8 +103,10 @@ def main(argv: list[str] | None = None) -> None:
     timings = [cpu_timings(path) for path in (args.cpu or [])]
     if args.gpu:
         timings.append(gpu_timings(args.gpu))
+    if args.sessions:
+        timings.append(session_timings(args.sessions))
     if not timings:
-        parser.error("supply --cpu, --gpu, or both")
+        parser.error("supply --sessions, --cpu, or --gpu")
     table = cost_table(pd.concat(timings, ignore_index=True), json.loads(args.rates.read_text()))
     if args.summary:
         at_four_threads = table["device"].eq("cpu") & table["cpu_threads"].eq(4)

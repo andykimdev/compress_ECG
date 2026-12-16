@@ -119,6 +119,7 @@ fastest version on both devices. Speed is the median of 3 sessions, and accuracy
 | GPU latency, batch 1 (p50) | 5.49 ms | 0.65 ms | 8.5 times faster | [timing_sessions.csv](results/profiling/timing_sessions.csv) |
 | GPU throughput, batch 256 | 830 ECGs/s | 235,819 ECGs/s | 284 times higher | [timing_sessions.csv](results/profiling/timing_sessions.csv) |
 | Peak GPU memory, batch 256, PyTorch | 6,459 MB | 85 MB | 76 times smaller | [Teacher](results/teacher/final_speed_gpu.json), [Student](results/student/final_speed_gpu.json) |
+| CPU cost per million ECGs, batch 1 | $7.57 | $0.0113 | 671 times cheaper | [cost_per_million.csv](results/deployment/cost_per_million.csv) |
 | Weight size | 361.5 MB | 0.42 MB | 871 times smaller | [weight_bytes.csv](results/profiling/weight_bytes.csv) |
 
 **Measurement method:** Each session times random ECGs already in memory and keeps its median call.
@@ -303,8 +304,9 @@ every choice was frozen. Our target was an AUROC within about 2 points of the Te
 - **What did not work, INT8 for speed:** It is 1.6 times slower than ONNX FP32 on the CPU. The INT8
   graph runs 162 [steps](results/profiling/traces/cpu/onnx_operators.json) that convert between 8-bit
   and 32-bit numbers, which the FP32 graph does not have. On the GPU, ONNX Runtime runs none of its
-  convolutions in 8 bits. INT8 also raises calibration error by 0.70 points, so it is worth using only
-  where 0.11 MB matters.
+  convolutions in 8 bits. INT8 also raises calibration error by 0.70 points, and ONNX FP32 beats it on
+  accuracy, speed, and [cost](results/deployment/README.md), so it is worth using only where 0.11 MB
+  matters.
 - **Trade-offs:** The Student costs 1.78 points of AUROC overall and 2.28 at ages 80 to 89. Recalibration
   on Validation lowers its calibration error from 3.37 to 1.04, at no cost to AUROC.
 
