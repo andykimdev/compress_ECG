@@ -4,7 +4,7 @@ Count how many ECGs each model reads in a fixed time, for the live demo.
 Purpose:
 - Run one model's turn and report its count while it works.
 - Wrap a PyTorch or ONNX model so each call reads the next single ECG.
-- Read each model's Test AUROC and weight size from the committed result files.
+- Read each model's Test AUROC and parameter count from the committed result files.
 
 Special Notes:
 - The ECGs are random numbers in the shape of an ECG, so no patient data is used.
@@ -22,11 +22,11 @@ import pandas as pd
 import torch
 from torch import nn
 
-# Demo key to the model's name in estimates.csv and in weight_bytes.csv.
+# Demo key to the model's name in estimates.csv and in the CPU benchmark files.
 MODELS = {
     "teacher": ("Teacher", "teacher_fp32"),
     "mini": ("EchoNext-Mini", "mini_fp32"),
-    "student": ("Student", "student_fp32_onnx"),
+    "student": ("Student", "student_fp32"),
 }
 
 
@@ -137,33 +137,36 @@ def onnx_reader(
 
 def load_facts(results_dir: str | Path) -> dict[str, dict]:
     """
-    Read each model's Test AUROC and weight size from the committed results.
+    Read each model's Test AUROC and parameter count from the committed results.
 
     Args:
         results_dir: The repository's results folder.
 
     Returns:
-        Demo key to name, auroc (times 100), and megabytes, in the order the page shows them.
+        Demo key to name, auroc (times 100), and parameters, in the order the page shows them.
 
     Raises:
-        ValueError: When a model does not have exactly one row in a file.
+        ValueError: When the files do not agree on exactly one value for a model.
     """
     results_dir = Path(results_dir)
     estimates = pd.read_csv(results_dir / "significance/test/estimates.csv")
     overall = estimates.query("precision == 'fp32' and calibration == 'none' and metric == 'auroc'")
-    weights = pd.read_csv(results_dir / "profiling/weight_bytes.csv")
+    # The benchmark repeats the count on every row, one per batch size and thread count.
+    benchmarks = pd.concat(
+        pd.read_csv(results_dir / f"profiling/cpu_benchmark_{part}.csv") for part in ("teacher", "final")
+    )
 
     def one(table: pd.DataFrame, model: str, column: str) -> float:
-        values = table.loc[table["model"] == model, column]
+        values = table.loc[table["model"] == model, column].unique()
         if len(values) != 1:
             raise ValueError(f"Expected one {column} for {model}, found {len(values)}")
-        return float(values.iloc[0])
+        return float(values[0])
 
     return {
         key: {
             "name": name,
             "auroc": one(overall, name, "estimate") * 100,
-            "megabytes": one(weights, weight_name, "weight_bytes") / 1e6,
+            "parameters": int(one(benchmarks, benchmark_name, "parameter_count")),
         }
-        for key, (name, weight_name) in MODELS.items()
+        for key, (name, benchmark_name) in MODELS.items()
     }

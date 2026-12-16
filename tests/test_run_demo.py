@@ -6,7 +6,7 @@ from threading import Event, Thread
 
 import pytest
 
-MODELS = [{"key": "fast", "name": "Fast", "auroc": 84.0, "megabytes": 0.4}]
+MODELS = [{"key": "fast", "name": "Fast", "auroc": 84.0, "parameters": 104436}]
 
 
 @pytest.fixture

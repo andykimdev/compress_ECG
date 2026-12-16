@@ -33,7 +33,7 @@ class TinyECG(nn.Module):
         return self.conv(waveform).mean(dim=-1) + self.tabular(tabular)
 
 
-def write_results(root, *, weight_models=("teacher_fp32", "mini_fp32", "student_fp32_onnx")):
+def write_results(root, *, student_counts=("500",)):
     (root / "significance/test").mkdir(parents=True)
     (root / "profiling").mkdir()
     (root / "significance/test/estimates.csv").write_text(
@@ -44,9 +44,12 @@ def write_results(root, *, weight_models=("teacher_fp32", "mini_fp32", "student_
         "Student,int8,none,auroc,6,0.1,0.0,0.2\n"
         "Student,fp32,none,auroc age 80 to 89,6,0.2,0.1,0.3\n"
     )
-    sizes = dict(zip(("teacher_fp32", "mini_fp32", "student_fp32_onnx"), (300_000_000, 4_000_000, 500_000)))
-    rows = "".join(f"{name},{sizes[name]},counted\n" for name in weight_models)
-    (root / "profiling/weight_bytes.csv").write_text("model,weight_bytes,how_measured\n" + rows)
+    header = "model,batch_size,parameter_count\n"
+    (root / "profiling/cpu_benchmark_teacher.csv").write_text(header + "teacher_fp32,1,3000\n")
+    (root / "profiling/cpu_benchmark_final.csv").write_text(
+        header + "mini_fp32,1,700.0\nmini_fp32,8,700.0\nstudent_fp32_onnx,1,\n"
+        + "".join(f"student_fp32,1,{count}\n" for count in student_counts)
+    )
 
 
 def test_a_turn_reports_at_the_set_interval_and_ends_with_the_final_count():
@@ -76,20 +79,21 @@ def test_a_turn_without_any_time_is_refused():
         list(turn_counts(lambda: None, 0))
 
 
-def test_facts_pair_each_models_test_auroc_with_its_weight_size(tmp_path):
+def test_facts_pair_each_models_test_auroc_with_its_parameter_count(tmp_path):
     write_results(tmp_path)
 
     assert load_facts(tmp_path) == {
-        "teacher": {"name": "Teacher", "auroc": 90.0, "megabytes": 300.0},
-        "mini": {"name": "EchoNext-Mini", "auroc": 70.0, "megabytes": 4.0},
-        "student": {"name": "Student", "auroc": 80.0, "megabytes": 0.5},
+        "teacher": {"name": "Teacher", "auroc": 90.0, "parameters": 3000},
+        "mini": {"name": "EchoNext-Mini", "auroc": 70.0, "parameters": 700},
+        "student": {"name": "Student", "auroc": 80.0, "parameters": 500},
     }
 
 
-def test_a_model_missing_from_the_result_files_is_named(tmp_path):
-    write_results(tmp_path, weight_models=("teacher_fp32", "mini_fp32"))
+@pytest.mark.parametrize("student_counts", [(), ("500", "501")], ids=["missing", "conflicting"])
+def test_a_model_without_one_agreed_parameter_count_is_named(tmp_path, student_counts):
+    write_results(tmp_path, student_counts=student_counts)
 
-    with pytest.raises(ValueError, match="student_fp32_onnx"):
+    with pytest.raises(ValueError, match="parameter_count for student_fp32"):
         load_facts(tmp_path)
 
 

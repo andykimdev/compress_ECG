@@ -30,7 +30,7 @@
   button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
   button:focus-visible { outline: calc(.2 * var(--u)) solid var(--heart); outline-offset: calc(.3 * var(--u)); }
   .scene { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity .6s var(--ease), visibility 0s .6s; }
-  [data-scene="start"] .start, [data-scene="flow"] .flow, [data-scene="size"] .size { opacity: 1; visibility: visible; transition: opacity .6s var(--ease); }
+  [data-scene="start"] .start, [data-scene="sizes"] .stage, [data-scene="flow"] .stage, [data-scene="summary"] .summary { opacity: 1; visibility: visible; transition: opacity .6s var(--ease); }
 
   h1 {
     position: absolute; left: 0; right: 0; top: calc(11 * var(--u)); text-align: center;
@@ -46,40 +46,47 @@
   .begin:hover { background: #424245; }
   .problem { position: absolute; left: 0; right: 0; bottom: calc(9 * var(--u)); text-align: center; font-size: calc(1.8 * var(--u)); }
 
-  .heads, .lanes li { display: grid; grid-template-columns: calc(20 * var(--u)) 1fr 1fr calc(16 * var(--u)); }
-  .heads { position: absolute; left: var(--margin); right: var(--margin); top: calc(3.2 * var(--u)); font-size: var(--small); color: var(--quiet); text-align: center; }
-  .heads span:first-child { grid-column: 2; }
-  .lanes, .flow canvas { position: absolute; top: calc(6 * var(--u)); height: calc(43.5 * var(--u)); }
-  .lanes { left: var(--margin); right: var(--margin); display: grid; grid-template-rows: repeat(3, 1fr); }
-  .lanes li { align-items: center; transition: opacity .5s var(--ease); }
-  .lanes li.waiting { opacity: .28; }
+  /* Both result screens put a model's row at the same height, so names and rows stay put between them. */
+  .heads { position: absolute; left: var(--margin); right: var(--margin); top: calc(2.6 * var(--u)); display: grid; font-size: calc(1.6 * var(--u)); color: var(--quiet); }
+  .lanes, .rows { position: absolute; left: var(--margin); right: var(--margin); top: calc(6 * var(--u)); height: calc(43.5 * var(--u)); display: grid; grid-template-rows: repeat(3, 1fr); }
+  .lanes li { position: relative; transition: opacity .7s var(--ease); }
+  .lanes li.hidden { opacity: 0; }
+  .lanes li > * { position: absolute; top: calc(6.2 * var(--u)); transform: translateY(-50%); }
   .name { font-size: calc(2.3 * var(--u)); font-weight: 600; letter-spacing: -.01em; }
-  .rate { grid-column: 4; text-align: right; font-size: var(--small); color: var(--quiet); }
-  .rate b {
-    display: block; height: 1.15em; font-size: calc(5 * var(--u)); line-height: 1.15; font-weight: 600; letter-spacing: -.035em;
-    color: var(--ink); font-variant-numeric: tabular-nums;
-  }
-  .flow canvas {
-    left: calc(25 * var(--u)); width: calc(54 * var(--u));
+
+  .stage .heads { grid-template-columns: calc(20 * var(--u)) 1fr 1fr calc(16 * var(--u)); text-align: center; }
+  .stage .heads span:first-child { grid-column: 2; }
+  .stage canvas {
+    position: absolute; top: calc(6 * var(--u)); height: calc(43.5 * var(--u)); left: calc(25 * var(--u)); width: calc(54 * var(--u));
     -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
     mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
   }
+  .lanes .box { left: calc(47 * var(--u)); transform: translate(-50%, -50%); transition: transform .7s var(--ease); }
+  .lanes .hidden .box { transform: translate(-50%, -50%) scale(.6); }
+  .lanes .count { left: calc(47 * var(--u)); transform: translateX(-50%); white-space: nowrap; font-size: calc(1.6 * var(--u)); color: var(--quiet); }
+  .count b { font-size: calc(2.2 * var(--u)); font-weight: 600; letter-spacing: -.02em; color: var(--ink); }
+  .lanes .rate { right: 0; text-align: right; white-space: nowrap; font-size: calc(1.6 * var(--u)); color: var(--quiet); }
+  .rate b {
+    display: block; font-size: calc(5 * var(--u)); line-height: 1.15; font-weight: 600; letter-spacing: -.035em;
+    color: var(--ink); font-variant-numeric: tabular-nums;
+  }
+  .stage .heads, .rate, .speed { transition: opacity .6s var(--ease); }
+  [data-scene="sizes"] .heads, [data-scene="sizes"] .rate, [data-scene="sizes"] .speed { opacity: 0; pointer-events: none; }
 
   .foot { position: absolute; left: var(--margin); right: var(--margin); bottom: calc(2 * var(--u)); height: calc(3.4 * var(--u)); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; font-size: var(--small); color: var(--quiet); }
-  .forward { grid-column: 3; justify-self: end; }
+  .forward { grid-column: 3; justify-self: end; transition: opacity .4s var(--ease); }
   .forward:hover { color: var(--ink); }
-  .speed { grid-column: 2; display: flex; padding: calc(.25 * var(--u)); border-radius: 99em; background: #f0f0f2; transition: opacity .4s var(--ease); }
+  .speed { grid-column: 2; display: flex; padding: calc(.25 * var(--u)); border-radius: 99em; background: #f0f0f2; }
   .speed button { padding: .45em 1.2em; border-radius: 99em; color: var(--ink); transition: background .25s; }
   .speed button[aria-pressed="true"] { background: #fff; box-shadow: 0 calc(.05 * var(--u)) calc(.25 * var(--u)) rgba(0, 0, 0, .16); }
-  [data-timing] .speed, [data-timing] .forward { opacity: 0; pointer-events: none; }
+  [data-timing] .forward { opacity: 0; pointer-events: none; }
   [data-timing] { cursor: none; }
 
-  .sizes { position: absolute; left: var(--margin); right: var(--margin); top: calc(6.5 * var(--u)); display: grid; grid-template-columns: repeat(3, 1fr); column-gap: calc(4 * var(--u)); }
-  .megabytes { font-size: calc(6.2 * var(--u)); line-height: calc(7.2 * var(--u)); font-weight: 600; letter-spacing: -.035em; white-space: nowrap; }
-  .field { position: relative; height: calc(24 * var(--u)); margin-top: calc(1 * var(--u)); }
-  .square { position: absolute; left: 0; bottom: 0; transform: scale(0); transform-origin: left bottom; transition: transform .9s var(--ease); }
-  [data-scene="size"] .square { transform: none; }
-  .score { margin-top: calc(1.2 * var(--u)); font-size: calc(3.6 * var(--u)); line-height: 1.2; font-weight: 600; letter-spacing: -.02em; }
+  .summary .heads, .rows li { grid-template-columns: calc(27 * var(--u)) repeat(3, 1fr); text-align: right; }
+  .summary .heads span:first-child { grid-column: 2; }
+  .rows li { display: grid; align-items: center; border-top: 1px solid #e3e3e6; }
+  .rows .name { text-align: left; font-size: calc(2.9 * var(--u)); }
+  .rows p:not(.name) { font-size: calc(5.4 * var(--u)); font-weight: 600; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
 
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
@@ -93,7 +100,7 @@
     <button type="button" class="begin">Start</button>
   </section>
 
-  <section class="scene flow">
+  <section class="scene stage">
     <p class="heads"><span>ECGs in</span><span>Answers out</span></p>
     <canvas aria-hidden="true"></canvas>
     <ol class="lanes"></ol>
@@ -102,31 +109,31 @@
       <div class="speed" role="group" aria-label="Speed">
         <button type="button" data-speed="slow">Slow motion</button><button type="button" data-speed="real">Real speed</button>
       </div>
-      <button type="button" class="forward">Size and accuracy</button>
+      <button type="button" class="forward"></button>
     </div>
   </section>
 
-  <section class="scene size">
-    <ol class="sizes"></ol>
+  <section class="scene summary">
+    <p class="heads"><span>Parameters</span><span>ECGs per second</span><span>AUROC</span></p>
+    <ol class="rows"></ol>
     <div class="foot"><button type="button" class="forward">Start over</button></div>
   </section>
 </main>
 
 <script>
 const SLOWDOWN = 100;
-const PAUSE_BETWEEN_TURNS_MS = 500;
+const PAUSE_BETWEEN_TURNS_MS = 300;
+const REVEAL_EVERY_MS = 1100;
 const OPENING_BEATS = 12;
 /* Lengths below are in stage units, like --u in the styles. */
-const LARGEST_BOX = 12.6, LARGEST_SQUARE = 23, THICKEST_STREAM = 10.4;
+const LARGEST_BOX = 11, THICKEST_STREAM = 9.8, CENTER_LINE = 6.2;
+/* A parameter count sits this far below the center line, clear of the narrowing stream, or under a larger box. */
+const COUNT_CLEARANCE = 2.9, COUNT_GAP = .3;
 const BEAT = { width: 1.75, height: 1.15, spacing: 2.25, rows: 7 };
 const ANSWER_RADIUS = .34;
 const DOT = { size: .31, spacing: .44 };
 /* The share of the way to the model where a stream starts to narrow, so it fits through the box. */
-const NARROWS_AT = .5;
-/* Where each lane's first ECG is when the flow starts, so the slow Teacher never opens on an empty lane. */
-const HEAD_START = .25;
-/* Below this many ECGs per second on screen, the box fills up while it works. Faster would only flicker. */
-const FILLS_BELOW = 1.5;
+const NARROWS_AT = .3;
 
 const body = document.body;
 const css = name => getComputedStyle(body).getPropertyValue(name).trim();
@@ -135,7 +142,8 @@ const PALE = css("--pale");
 const canvas = document.querySelector("canvas");
 const note = document.querySelector(".note");
 const problem = document.querySelector(".problem");
-let setup, lanes = [], speed = "slow", flowStart = null, drawn = "";
+const stageForward = document.querySelector(".stage .forward");
+let setup, lanes = [], speed = "slow", flowStart = null, startWhenTimed = false;
 
 /* One beat is five bumps, the P, Q, R, S, and T waves, as [center, width, height]. */
 const WAVES = [[.2, .025, -9], [.345, .008, 9], [.37, .011, -78], [.397, .01, 20], [.6, .042, -17]];
@@ -147,22 +155,28 @@ function drawOpeningTrace() {
   document.querySelector(".trace path").setAttribute("d", "M" + points.join("L"));
 }
 
+function millions(count) { return `${(count / 1e6).toFixed(count < 1e7 ? 2 : 1)}M`; }
+
 function addModel(model, largest) {
-  const share = Math.sqrt(model.megabytes / largest);
+  const box = LARGEST_BOX * Math.sqrt(model.parameters / largest);
   const lane = document.createElement("li");
-  lane.innerHTML = '<p class="name"></p><p class="rate"><b></b>per second</p>';
+  lane.className = "hidden";
+  lane.innerHTML = '<p class="name"></p><div class="box"></div><p class="count"><b></b> parameters</p><p class="rate"><b></b>ECGs per second</p>';
   lane.querySelector(".name").textContent = model.name;
+  lane.querySelector(".box").style.cssText = `background:${COLORS[model.key]};width:calc(${box} * var(--u));height:calc(${box} * var(--u))`;
+  lane.querySelector(".count b").textContent = millions(model.parameters);
+  lane.querySelector(".count").style.top = `calc(${CENTER_LINE + Math.max(box / 2, COUNT_CLEARANCE) + COUNT_GAP} * var(--u))`;
   document.querySelector(".lanes").append(lane);
 
-  const size = document.createElement("li");
-  size.innerHTML = '<p class="name"></p><p class="megabytes"></p><div class="field"><div class="square"></div></div><p class="score"></p>';
-  size.querySelector(".name").textContent = model.name;
-  size.querySelector(".megabytes").textContent = `${model.megabytes.toFixed(model.megabytes < 1 ? 2 : 1)} MB`;
-  size.querySelector(".score").textContent = `${model.auroc.toFixed(1)} AUROC`;
-  const side = `calc(${LARGEST_SQUARE * share} * var(--u))`;
-  size.querySelector(".square").style.cssText = `background:${COLORS[model.key]};width:${side};height:${side}`;
-  document.querySelector(".sizes").append(size);
-  return { key: model.key, item: lane, number: lane.querySelector("b"), color: COLORS[model.key], box: LARGEST_BOX * share, rate: 0 };
+  const row = document.createElement("li");
+  row.innerHTML = '<p class="name"></p><p></p><p></p><p></p>';
+  const [name, parameters, rate, auroc] = row.children;
+  name.textContent = model.name;
+  parameters.textContent = millions(model.parameters);
+  auroc.textContent = model.auroc.toFixed(1);
+  if (model.key === "student") row.style.color = COLORS.student;
+  document.querySelector(".rows").append(row);
+  return { key: model.key, item: lane, numbers: [lane.querySelector(".rate b"), rate], color: COLORS[model.key], box, rate: 0 };
 }
 
 /* Drawing. Every mark is one ECG, and all lanes share one scale, so a stream's thickness is its rate. */
@@ -208,43 +222,26 @@ function drawFlow(now) {
   if (body.dataset.scene !== "flow") return;
   const unit = Math.min(innerWidth, innerHeight * 16 / 9) / 100 * devicePixelRatio;
   const width = Math.round(canvas.clientWidth * devicePixelRatio), height = Math.round(canvas.clientHeight * devicePixelRatio);
-  /* While the models are being timed, draw only changes, so the page does not slow them down. */
-  const state = flowStart === null ? [width, height, ...lanes.map(lane => lane.item.className)].join() : "";
-  if (state && state === drawn) return;
-  drawn = state;
   if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
   brush.setTransform(1, 0, 0, 1, 0, 0);
   brush.clearRect(0, 0, width, height);
-  const middle = width / 2, side = middle / unit;
-  const flowing = flowStart !== null, time = flowing ? (now - flowStart) / 1000 : 0;
-  const plan = flowing && streamPlan(side);
-  const beat = beatPath(unit);
+  const middle = width / 2, side = middle / unit, time = Math.max(0, now - flowStart) / 1000;
+  const plan = streamPlan(side), beat = beatPath(unit);
 
   lanes.forEach((lane, index) => {
-    const centerY = height * (index + .5) / lanes.length;
-    const box = lane.box * unit, left = middle - box / 2, top = centerY - box / 2;
-    let done = 1;
-    if (flowing) {
-      const stream = plan(lane), reach = side - lane.box / 2;
-      /* The path ends at the edge of the box, so a big box shortens the trip and not the speed. */
-      stream.travel *= reach / side;
-      drawStreams(lane, stream, time, { unit, middle, reach, centerY, beat });
-      const finished = (time - (1 - HEAD_START) * stream.travel) * stream.rate;
-      if (stream.rate < FILLS_BELOW) done = finished - Math.floor(finished);
-    }
-    brush.fillStyle = lane.color;
-    brush.globalAlpha = .28;
-    brush.fillRect(left, top, box, box);
-    brush.globalAlpha = 1;
-    if (!lane.item.classList.contains("waiting")) brush.fillRect(left, top + box * (1 - done), box, box * done);
+    const stream = plan(lane), reach = side - lane.box / 2;
+    /* The path ends at the edge of the box, so a big box shortens the trip and not the speed. */
+    stream.travel *= reach / side;
+    const centerY = height * index / lanes.length + CENTER_LINE * unit;
+    drawStreams(lane, stream, time, { unit, middle, reach, centerY, beat });
   });
 }
 
 function drawStreams(lane, { rate, travel, thickness, offset }, time, { unit, middle, reach, centerY, beat }) {
   const slow = speed === "slow", dot = DOT.size * unit;
   const narrowest = Math.min(1, .8 * lane.box / thickness);
-  /* ECG k sets off at k / rate. As it reaches the model, the answer to the ECG before it comes out. */
-  const start = time + HEAD_START * travel;
+  /* ECG k sets off at k / rate, with ECG 0 at the start in every lane. As it reaches the model, the
+     answer to the ECG before it comes out, so no answer comes out with ECG 0. */
   const place = (age, leaving) => {
     const toModel = leaving ? 1 - age / travel : age / travel;
     const squeeze = 1 - (1 - narrowest) * smooth((toModel - NARROWS_AT) / (1 - NARROWS_AT));
@@ -252,13 +249,13 @@ function drawStreams(lane, { rate, travel, thickness, offset }, time, { unit, mi
     return [x, squeeze];
   };
   for (const leaving of [false, true]) {
-    const oldest = start - (leaving ? 2 : 1) * travel, newest = start - (leaving ? 1 : 0) * travel;
+    const oldest = time - (leaving ? 2 : 1) * travel, newest = time - (leaving ? 1 : 0) * travel;
     brush.fillStyle = leaving ? lane.color : PALE;
     brush.strokeStyle = PALE;
     brush.lineWidth = .17 * unit;
     brush.lineJoin = "round";
     brush.beginPath();
-    for (let k = Math.ceil(oldest * rate); k <= newest * rate; k++) {
+    for (let k = Math.max(leaving ? 1 : 0, Math.ceil(oldest * rate)); k <= newest * rate; k++) {
       const [x, squeeze] = place(newest - k / rate, leaving);
       const y = centerY + offset(k) * squeeze * unit;
       const scale = .35 + .65 * squeeze;
@@ -280,7 +277,6 @@ function drawStreams(lane, { rate, travel, thickness, offset }, time, { unit, mi
 async function timeModel(lane) {
   const response = await fetch(`/turns/${lane.key}`);
   if (!response.ok) throw new Error(await response.text());
-  lane.item.classList.remove("waiting");
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
   let rest = "", last = null;
   for (;;) {
@@ -290,66 +286,83 @@ async function timeModel(lane) {
     rest = lines.pop();
     if (!lines.length) continue;
     last = JSON.parse(lines.at(-1));
-    lane.number.textContent = Math.round(last.count / last.elapsed).toLocaleString("en-US");
   }
   if (!last || last.elapsed < setup.seconds || !last.count) throw new Error("The timing ended early");
   lane.rate = last.count / last.elapsed;
+  for (const number of lane.numbers) number.textContent = Math.round(lane.rate).toLocaleString("en-US");
 }
 
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-function setSpeed(chosen) {
+function startFlow(chosen) {
   speed = chosen;
   flowStart = performance.now();
+  body.dataset.scene = "flow";
   note.textContent = chosen === "slow" ? `Slowed ${SLOWDOWN} times` : "Each dot is one ECG";
+  stageForward.textContent = "Summary";
   document.querySelectorAll("[data-speed]").forEach(button => button.setAttribute("aria-pressed", button.dataset.speed === chosen));
 }
 
-async function timeModels() {
-  problem.textContent = "";
-  flowStart = null;
-  note.textContent = "Timing each model live";
+async function revealSizes() {
+  for (const lane of lanes) lane.item.classList.add("hidden");
   for (const lane of lanes) {
-    lane.item.classList.add("waiting");
-    lane.number.textContent = "";
+    await pause(lane === lanes[0] ? 400 : REVEAL_EVERY_MS);
+    lane.item.classList.remove("hidden");
   }
-  body.dataset.timing = "";
-  body.dataset.scene = "flow";
-  try {
-    for (const lane of lanes) {
-      await pause(PAUSE_BETWEEN_TURNS_MS);
-      await timeModel(lane);
-    }
+}
+
+async function timeModels() {
+  for (const lane of lanes) {
     await pause(PAUSE_BETWEEN_TURNS_MS);
-    setSpeed("slow");
+    await timeModel(lane);
+  }
+}
+
+/* The sizes are introduced while the models are timed, so the wait is never an empty screen. */
+async function introduceModels() {
+  problem.textContent = "";
+  startWhenTimed = false;
+  note.textContent = "Timing each model live";
+  body.dataset.timing = "";
+  body.dataset.scene = "sizes";
+  try {
+    await Promise.all([revealSizes(), timeModels()]);
+    delete body.dataset.timing;
+    if (startWhenTimed) startFlow("slow"); else showSizes();
   } catch (error) {
     console.error(error);
+    delete body.dataset.timing;
     body.dataset.scene = "start";
     problem.textContent = "The timing stopped. Check the terminal, then press Start.";
   }
-  delete body.dataset.timing;
 }
 
-function show(scene) { body.dataset.scene = scene; }
+function showSizes() {
+  body.dataset.scene = "sizes";
+  note.textContent = "";
+  stageForward.textContent = "Start the flow";
+}
 
 function forward() {
-  if (!setup || "timing" in body.dataset) return;
-  if (body.dataset.scene === "start") timeModels();
-  else if (body.dataset.scene === "size") show("start");
-  else if (speed === "slow") setSpeed("real");
-  else show("size");
+  if (!lanes.length) return;
+  const { scene } = body.dataset;
+  if (scene === "start") introduceModels();
+  else if (scene === "sizes") { if ("timing" in body.dataset) startWhenTimed = true; else startFlow("slow"); }
+  else if (scene === "summary") body.dataset.scene = "start";
+  else if (speed === "slow") startFlow("real");
+  else body.dataset.scene = "summary";
 }
 
 function back() {
-  if ("timing" in body.dataset) return;
-  if (body.dataset.scene === "size") show("flow");
-  else if (body.dataset.scene === "flow" && speed === "real") setSpeed("slow");
+  const { scene } = body.dataset;
+  if (scene === "summary") startFlow(speed);
+  else if (scene === "flow") { if (speed === "real") startFlow("slow"); else showSizes(); }
 }
 
 document.querySelector(".begin").addEventListener("click", forward);
-document.querySelector(".flow .forward").addEventListener("click", () => show("size"));
-document.querySelector(".size .forward").addEventListener("click", () => show("start"));
-document.querySelectorAll("[data-speed]").forEach(button => button.addEventListener("click", () => setSpeed(button.dataset.speed)));
+document.querySelector(".summary .forward").addEventListener("click", forward);
+stageForward.addEventListener("click", () => { if (body.dataset.scene === "flow") body.dataset.scene = "summary"; else forward(); });
+document.querySelectorAll("[data-speed]").forEach(button => button.addEventListener("click", () => startFlow(button.dataset.speed)));
 /* After a mouse click the button lets go of the keyboard, so Space moves the demo on instead of pressing it again. */
 addEventListener("click", event => { if (event.detail) document.activeElement.blur(); });
 const KEYS = { " ": forward, Enter: forward, ArrowRight: forward, PageDown: forward, ArrowLeft: back, PageUp: back };
@@ -364,7 +377,7 @@ addEventListener("keydown", event => {
 drawOpeningTrace();
 fetch("/models.json").then(response => response.json()).then(loaded => {
   setup = loaded;
-  const largest = Math.max(...setup.models.map(model => model.megabytes));
+  const largest = Math.max(...setup.models.map(model => model.parameters));
   lanes = setup.models.map(model => addModel(model, largest));
   requestAnimationFrame(drawFlow);
 }).catch(() => { problem.textContent = "The models are not running. Start the demo from the terminal."; });
