@@ -269,10 +269,11 @@ python scripts/run_demo.py --public-teacher
 ```
 
 - **Move through it:** Press Space, the right arrow, or a clicker's next button. The left arrow goes back.
-- **Choose a speed:** Slow motion plays the flow 100 times slower. Real speed draws one dot for every ECG.
+- **Watch it speed up:** The flow starts 100 times slower than real and reaches real speed in 5 seconds.
+  The measured speeds then appear, with a switch between slow motion and real speed.
 - **Read the picture:** Every lane shares one scale, so the streams compare the models' speeds, and the
   area of each box matches the model's parameter count.
-- **Read the numbers:** Each model is timed for 3 seconds while the sizes are on screen, one ECG at a
+- **Read the numbers:** Each model is timed for 2 seconds while the opening is on screen, one ECG at a
   time. The flow is an animation drawn from those measured speeds. They change with the computer and
   from run to run, so plug the laptop in and close other programs first.
 - **Use the fine-tuned Teacher:** Leave out `--public-teacher` if you have our checkpoint in
