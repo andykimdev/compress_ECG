@@ -1,0 +1,47 @@
+{
+  "onnxruntime": "1.23.2",
+  "device": "cpu",
+  "inputs": "random",
+  "batch_size": 1,
+  "code": {
+    "commit": "f3081723b5fac439f764c576278d5c646977cd6a",
+    "dirty": false
+  },
+  "files": {
+    "fp32_onnx": {
+      "sha256": "2df6e99720ce1e9df38b57febf79c6b5b80092aac9ac9a7a6416279be04b5789",
+      "nodes": {
+        "Add": 16,
+        "Concat": 2,
+        "Conv": 19,
+        "FusedConv": 17,
+        "Gemm": 1,
+        "GlobalAveragePool": 1,
+        "MaxPool": 2,
+        "Relu": 16,
+        "Reshape": 1,
+        "Squeeze": 1,
+        "Unsqueeze": 1
+      }
+    },
+    "int8_onnx": {
+      "sha256": "4fd7d1f980e39a84d10759d30a52f98b4bce9ce4eb75c2e359fabe2e9159eb6c",
+      "nodes": {
+        "Add": 16,
+        "Concat": 2,
+        "Conv": 19,
+        "DequantizeLinear": 108,
+        "GlobalAveragePool": 1,
+        "MaxPool": 2,
+        "QGemm": 1,
+        "QLinearConv": 17,
+        "QuantizeLinear": 54,
+        "Relu": 1,
+        "Reshape": 1,
+        "Squeeze": 1,
+        "Transpose": 34,
+        "Unsqueeze": 1
+      }
+    }
+  }
+}
