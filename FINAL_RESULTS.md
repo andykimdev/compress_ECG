@@ -148,6 +148,7 @@ arithmetic, so a CPU that has them could rank FP16 differently.
 | Final Student training | 6 seeds on an NVIDIA L4, then the same 6 seeds retrained on an RTX PRO 6000 | Validation means 83.17 and 83.31, not distinguishable (p = 0.41) |
 | INT8 calibration draw | 3 draws of 512 training ECGs for each of the 6 seeds | Validation AUROC moved by 0.08 to 0.20 points within a seed. The draw means were 83.03, 83.03, and 83.05 |
 | CPU timing | 3 sessions on the same 4 pinned cores | Highest to lowest within 12% for every row except three, where the second session was slow: ONNX INT8 at batch 1 (30%), the FP32 Student at batch 1 (18%), and ONNX FP32 at batch 8 (18%). The medians shown are not moved by one slow session |
+| CPU timing with a longer warm-up, every row except the Teacher | 3 sessions on the same cores, with 300 warm-up calls in place of 5 | Medians within 3.2% of the table, except the FP32 Student at batch 8, which is 9.4% faster (0.56 ms). ONNX FP32 at batch 1 can run near 0.5 ms for its first 30 calls or so, then settles at 0.32 ms |
 | GPU timing on the RTX PRO 6000, PyTorch rows | 3 sessions on one card on Dec 15 | Highest to lowest within 5.1% for every row |
 | GPU timing on the RTX PRO 6000, ONNX rows | 3 sessions on a second card on Dec 15 | Highest to lowest within 14% at batch 1 and 3.4% at batch 256 |
 | The PyTorch Student on that second card | 3 sessions, alternating with the ONNX ones | Medians 3.1% (batch 1) and 4.1% (batch 256) slower than the table. One batch 256 session was slow, at 0.0101 ms. These check the card and are not in the table |
@@ -204,6 +205,7 @@ arithmetic, so a CPU that has them could rank FP16 differently.
   `gpu_rtx_g4_random_onnx_*` session files in [`results/profiling/sessions/`](results/profiling/sessions)
 - **Costs:** [`results/deployment/cost_per_million.csv`](results/deployment/cost_per_million.csv), from the
   times above and the prices in [`configs/inference_prices.json`](configs/inference_prices.json)
+- **Long warm-up check:** [`results/profiling/sessions/long_warmup/`](results/profiling/sessions/long_warmup)
 - **Second card check:** [`results/profiling/sessions/card_check/`](results/profiling/sessions/card_check)
 - **Profiler traces:** [`results/profiling/traces/`](results/profiling/traces), one forward pass per file
 - **GPU cross-checks:** The rows with `val` inputs in the same file, from the other `gpu_*` session
