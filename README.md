@@ -147,7 +147,7 @@ parameter Teacher on 4 CPU threads, 671 times faster in ONNX Runtime, for 1.78 p
 ├── scripts/                    # commands that train, compress, time, and score
 ├── src/compress_ecg/           # data loading, models, distillation, quantization, audit
 ├── notebooks/                  # exploration and figures
-├── demo/                       # web page of the live race
+├── demo/                       # web page of the live demo
 ├── tests/                      # unit tests on synthetic ECGs
 ├── results/                    # aggregate tables, figures, traces, and Student weights
 ├── docs/                       # proposal and guides
@@ -260,19 +260,23 @@ another CPU.
 
 ### 6.7 Live Demo
 
-This races the Teacher, EchoNext-Mini, and the Student on your own CPU and shows the result in a
-browser tab. Each model gets 10 seconds to read as many ECGs as it can, one at a time. It uses the
-same setup as Section 6.6, and the ECGs are random numbers, not patient data.
+This times the Teacher, EchoNext-Mini, and the Student on your own CPU, then shows ECGs flowing into
+each model and answers flowing out, in a browser tab. It uses the same setup as Section 6.6, and the
+timed ECGs are random numbers, not patient data.
 
 ```bash
 python scripts/run_demo.py --public-teacher
 ```
 
-- **Move through it:** Press Space, the right arrow, or a clicker's next button.
+- **Move through it:** Press Space, the right arrow, or a clicker's next button. The left arrow goes back.
+- **Choose a speed:** Slow motion plays the flow 100 times slower. Real speed draws one dot for every ECG.
+- **Read the picture:** Every lane shares one scale, so the streams compare the models' speeds, and the
+  area of each box is the size of the model's weights.
+- **Read the numbers:** Each model is timed for 3 seconds when you press Start, one ECG at a time. The
+  flow is an animation drawn from those measured speeds. They change with the computer and from run to
+  run, so plug the laptop in and close other programs first.
 - **Use the fine-tuned Teacher:** Leave out `--public-teacher` if you have our checkpoint in
   `checkpoints/`. The speed is the same.
-- **Read the counts:** They are measured live, so they change with the computer and from run to run.
-  Plug the laptop in and close other programs first.
 - **Runtimes:** EchoNext-Mini and the Student both run in ONNX Runtime, so the gap between them comes
   from the models. The Teacher runs in PyTorch, which was the faster of the two for it on an Apple M4 Pro.
 - **Size and AUROC:** The last screen reads them from [`results/`](results). They are not measured live.
