@@ -29,8 +29,9 @@
   ol { list-style: none; }
   button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
   button:focus-visible { outline: calc(.2 * var(--u)) solid var(--heart); outline-offset: calc(.3 * var(--u)); }
-  .scene { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity .6s var(--ease), visibility 0s .6s; }
-  [data-scene="start"] .start, [data-scene="sizes"] .stage, [data-scene="flow"] .stage, [data-scene="summary"] .summary { opacity: 1; visibility: visible; transition: opacity .6s var(--ease); }
+  /* One screen leaves before the next arrives, so their text never overlaps. */
+  .scene { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity .25s var(--ease), visibility 0s .25s; }
+  [data-scene="start"] .start, [data-scene="sizes"] .stage, [data-scene="flow"] .stage, [data-scene="summary"] .summary { opacity: 1; visibility: visible; transition: opacity .5s var(--ease) .25s, visibility 0s .25s; }
 
   h1 {
     position: absolute; left: 0; right: 0; top: calc(11 * var(--u)); text-align: center;
@@ -112,9 +113,9 @@
   </section>
 
   <section class="scene summary">
-    <p class="heads"><span class="metric">AUROC</span><span class="metric">AUROC, ages 80 to 89</span><span class="metric">Calibration error</span></p>
+    <p class="heads"><span class="metric hidden">AUROC</span><span class="metric hidden">AUROC, ages 80 to 89</span><span class="metric hidden">Calibration error</span></p>
     <ol class="rows"></ol>
-    <div class="foot"><p class="metric">Calibration error is after recalibration. Lower is better.</p><button type="button" class="forward"></button></div>
+    <div class="foot"><p class="metric hidden">Calibration error is after recalibration. Lower is better.</p><button type="button" class="forward"></button></div>
   </section>
 </main>
 
@@ -149,6 +150,7 @@ const note = document.querySelector(".note");
 const problem = document.querySelector(".problem");
 const stageForward = document.querySelector(".stage .forward"), summaryForward = document.querySelector(".summary .forward");
 const METRICS = 3;
+const REAL_SPEED_NOTE = "Each dot is one ECG";
 let setup, lanes = [], metricsShown = 0, flow = null, timing = null, startWhenTimed = false;
 
 /* One beat is five bumps, the P, Q, R, S, and T waves, as [center, width, height]. */
@@ -175,7 +177,7 @@ function addModel(model, largest) {
   document.querySelector(".lanes").append(lane);
 
   const row = document.createElement("li");
-  row.innerHTML = '<p class="name"></p>' + '<p class="metric"></p>'.repeat(METRICS);
+  row.innerHTML = '<p class="name"></p>' + '<p class="metric hidden"></p>'.repeat(METRICS);
   const [name, auroc, auroc80s, calibrationError] = row.children;
   const size = document.createElement("span");
   size.className = "size";
@@ -363,24 +365,28 @@ function startFlow(kind) {
 
 function showRamp(time) {
   if (time >= RAMP_SECONDS) { flow.kind = "real"; showFullSpeed(); return; }
-  const slowness = flow.clock.slowness(time);
-  note.textContent = `Slowed ${Math.round(slowness)} times`;
+  const slowness = Math.round(flow.clock.slowness(time));
+  note.textContent = slowness > 1 ? `Slowed ${slowness} times` : REAL_SPEED_NOTE;
 }
 
 function showFullSpeed() {
   body.dataset.full = "";
-  note.textContent = "Each dot is one ECG";
+  note.textContent = REAL_SPEED_NOTE;
 }
 
 /* The metrics come in one column at a time, so the presenter can explain each before the next. */
 function showMetrics(count) {
+  revealMetrics(count);
+  summaryForward.textContent = count < METRICS ? "Next" : "Start over";
+  body.dataset.scene = "summary";
+}
+
+function revealMetrics(count) {
   metricsShown = count;
   const reveal = cells => cells.forEach((cell, index) => cell.classList.toggle("hidden", index >= count));
   reveal(document.querySelectorAll(".summary .heads .metric"));
   for (const row of document.querySelectorAll(".rows li")) reveal(row.querySelectorAll(".metric"));
   document.querySelector(".summary .foot .metric").classList.toggle("hidden", count < METRICS);
-  summaryForward.textContent = count < METRICS ? "Next" : "Start over";
-  body.dataset.scene = "summary";
 }
 
 async function revealSizes() {
@@ -418,6 +424,8 @@ async function introduceModels() {
   delete body.dataset.full;
   if (!timing) beginTiming();
   const attempt = timing;
+  /* Hide the metrics of the last run while the summary is off screen. */
+  revealMetrics(0);
   note.textContent = attempt.done ? "" : "Timing each model live";
   stageForward.textContent = "Start the flow";
   body.dataset.waiting = "";
