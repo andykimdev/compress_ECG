@@ -61,3 +61,12 @@ def test_an_operator_keeps_only_the_time_its_inner_operators_did_not_use(tmp_pat
         ["cpu", "aten::conv_kernel", 2, 0.6, 60.0], ["cpu", "aten::conv1d", 1, 0.2, 20.0],
         ["cpu", "aten::relu", 1, 0.2, 20.0],
     ]
+
+
+def test_gpu_kernels_that_differ_only_in_template_arguments_share_one_row(tmp_path, load_script):
+    write_trace(tmp_path / "student_eager_batch1.json.gz",
+                (KERNEL, "void ns::conv<float, 3>(float*, int)", 0, 100), (KERNEL, "void ns::conv<int>(int*)", 100, 300))
+
+    table = summarize(tmp_path, load_script, "operators.csv")
+
+    assert table[["device", "operator", "calls", "self_ms"]].values.tolist() == [["gpu", "ns::conv", 2, 0.4]]

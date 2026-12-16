@@ -9,6 +9,7 @@ Purpose:
 
 Special Notes:
 - Profiling slows the CPU side, so use these rows for shares and counts, not as speed numbers.
+- GPU kernels can run side by side, so an operator's percent is of their summed time.
 - Traces of random ECGs hold no patient data and are safe to commit.
 """
 
@@ -68,10 +69,16 @@ def self_microseconds(events: list[dict]) -> Counter:
     return totals
 
 
+def short_name(name: str) -> str:
+    """Return a GPU kernel's name without its return type, template arguments, and parameters."""
+    return name.removeprefix("void ").replace("(anonymous namespace)::", "").split("<")[0].split("(")[0]
+
+
 def load_events(path: Path) -> list[dict]:
     """Return the timed CPU and GPU work in a Chrome trace, gzipped when the name ends in .gz."""
     with (gzip.open if path.suffix == ".gz" else open)(path, "rt") as file:
-        return [event for event in json.load(file)["traceEvents"] if event.get("cat") in WORK and "dur" in event]
+        events = [event for event in json.load(file)["traceEvents"] if event.get("cat") in WORK and "dur" in event]
+    return [{**event, "name": short_name(event["name"])} if event["cat"] == "kernel" else event for event in events]
 
 
 def summarize_trace(name: str, events: list[dict]) -> dict:
