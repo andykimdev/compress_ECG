@@ -6,7 +6,7 @@ from threading import Event, Thread
 
 import pytest
 
-RACERS = [{"key": "fast", "name": "Fast", "auroc": 84.0, "megabytes": 0.4, "expected": 10}]
+MODELS = [{"key": "fast", "name": "Fast", "auroc": 84.0, "megabytes": 0.4}]
 
 
 @pytest.fixture
@@ -16,7 +16,7 @@ def serve(load_script):
     servers = []
 
     def start(readers, seconds=0.02):
-        server = script.make_server(readers, RACERS, seconds=seconds, port=0)
+        server = script.make_server(readers, MODELS, seconds=seconds, port=0)
         servers.append(server)
         Thread(target=server.serve_forever, daemon=True).start()
 
@@ -45,12 +45,12 @@ def test_the_streamed_final_count_is_the_number_of_ecgs_read(serve):
     assert last == {"elapsed": 0.02, "count": len(reads) - 1}
 
 
-def test_the_page_gets_the_turn_length_and_the_racers(serve):
+def test_the_page_gets_the_turn_length_and_the_models(serve):
     get = serve({"fast": lambda: None})
 
-    status, body = get("/race.json")
+    status, body = get("/models.json")
 
-    assert (status, json.loads(body)) == (200, {"seconds": 0.02, "racers": RACERS})
+    assert (status, json.loads(body)) == (200, {"seconds": 0.02, "models": MODELS})
 
 
 def test_an_unknown_model_is_not_found(serve):

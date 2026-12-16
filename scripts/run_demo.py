@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-Race the Teacher, EchoNext-Mini, and the Student live in a browser tab.
+Show how fast the Teacher, EchoNext-Mini, and the Student read ECGs, in a browser tab.
 
 Purpose:
 - Load the three models and warm them up.
 - Serve demo/index.html on this computer and open it.
-- Run each model's turn when the page asks, and stream its count back.
+- Time each model live when the page asks, and stream its count back.
 
 Special Notes:
 - The models take turns, so they never compete for the processor.
@@ -27,7 +27,7 @@ import torch
 
 from compress_ecg.baseline import DEFAULT_MINI_DIR, load_mini
 from compress_ecg.profiling import synthetic_inputs
-from compress_ecg.race import load_facts, onnx_reader, torch_reader, turn_counts
+from compress_ecg.demo import load_facts, onnx_reader, torch_reader, turn_counts
 from compress_ecg.student import load_student
 from compress_ecg.teacher import DEFAULT_PRETRAINED, build_teacher, restore_teacher
 
@@ -38,7 +38,6 @@ STUDENT = ROOT / "results/student/student_hlw0.25_s42/best_student.pt"
 # Enough different ECGs that a model never reads the same one twice in a row.
 ECGS = 64
 WARMUP_READS = 3
-PRACTICE_SECONDS = 0.5
 
 
 def load_readers(args: argparse.Namespace, scratch: Path) -> dict[str, Callable[[], object]]:
@@ -58,28 +57,20 @@ def load_readers(args: argparse.Namespace, scratch: Path) -> dict[str, Callable[
     }
 
 
-def practice(read: Callable[[], object], seconds: float) -> int:
-    """Warm a model up and return about how many ECGs it will read in a turn."""
-    for _ in range(WARMUP_READS):
-        read()
-    *_, (_, count) = turn_counts(read, PRACTICE_SECONDS)
-    return round(count * seconds / PRACTICE_SECONDS)
-
-
 def make_server(
-    readers: dict[str, Callable[[], object]], racers: list[dict], *, seconds: float, port: int,
+    readers: dict[str, Callable[[], object]], models: list[dict], *, seconds: float, port: int,
 ) -> ThreadingHTTPServer:
     """
     Build the demo's web server, reachable from this computer only.
 
     Args:
         readers: Model key to a function that reads one ECG.
-        racers: What the page shows per model, in racing order, each with its key.
+        models: What the page shows per model, in order, each with its key.
         seconds: Length of one turn.
         port: Port to listen on. 0 picks a free one.
 
     Returns:
-        The server, not started yet. GET / is the page, GET /race.json describes the race, and
+        The server, not started yet. GET / is the page, GET /models.json describes the models, and
         GET /turns/<key> runs one turn and streams a JSON line per report.
     """
     running = Lock()
@@ -88,8 +79,8 @@ def make_server(
         def do_GET(self):
             if self.path == "/":
                 self.reply(200, "text/html; charset=utf-8", PAGE.read_bytes())
-            elif self.path == "/race.json":
-                self.reply(200, "application/json", json.dumps({"seconds": seconds, "racers": racers}).encode())
+            elif self.path == "/models.json":
+                self.reply(200, "application/json", json.dumps({"seconds": seconds, "models": models}).encode())
             elif self.path.removeprefix("/turns/") in readers:
                 self.run_turn(readers[self.path.removeprefix("/turns/")])
             else:
@@ -140,7 +131,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--student", type=Path, default=STUDENT, help="The final Student checkpoint")
     parser.add_argument("--pretrained", type=Path, default=DEFAULT_PRETRAINED, help="The public ECG-FM checkpoint")
     parser.add_argument("--mini-dir", type=Path, default=DEFAULT_MINI_DIR)
-    parser.add_argument("--seconds", type=float, default=10.0, help="Length of each model's turn")
+    parser.add_argument("--seconds", type=float, default=3.0, help="Seconds each model is timed for")
     parser.add_argument("--threads", type=int, default=4, help="CPU threads each model may use")
     parser.add_argument("--port", type=int, default=0, help="0 picks a free port")
     parser.add_argument("--no-browser", action="store_true", help="Serve the page without opening it")
@@ -153,10 +144,11 @@ def main(argv: list[str] | None = None) -> None:
     with TemporaryDirectory() as scratch:
         readers = load_readers(args, Path(scratch))
         facts = load_facts(ROOT / "results")
-        racers = [
-            {"key": key, **facts[key], "expected": practice(readers[key], args.seconds)} for key in facts
-        ]
-        server = make_server(readers, racers, seconds=args.seconds, port=args.port)
+        for read in readers.values():
+            for _ in range(WARMUP_READS):
+                read()
+        models = [{"key": key, **facts[key]} for key in facts]
+        server = make_server(readers, models, seconds=args.seconds, port=args.port)
         url = f"http://127.0.0.1:{server.server_port}"
         print(f"Ready at {url}. Press Control+C to stop.")
         if not args.no_browser:

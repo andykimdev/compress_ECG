@@ -1,11 +1,11 @@
-"""The race counts what each model really finished, and its facts come from the result files."""
+"""The demo counts what each model really finished, and its facts come from the result files."""
 
 import numpy as np
 import pytest
 import torch
 from torch import nn
 
-from compress_ecg.race import load_facts, onnx_reader, torch_reader, turn_counts
+from compress_ecg.demo import load_facts, onnx_reader, torch_reader, turn_counts
 
 
 class FakeClock:

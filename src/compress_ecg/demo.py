@@ -23,7 +23,7 @@ import torch
 from torch import nn
 
 # Demo key to the model's name in estimates.csv and in weight_bytes.csv.
-RACERS = {
+MODELS = {
     "teacher": ("Teacher", "teacher_fp32"),
     "mini": ("EchoNext-Mini", "mini_fp32"),
     "student": ("Student", "student_fp32_onnx"),
@@ -143,7 +143,7 @@ def load_facts(results_dir: str | Path) -> dict[str, dict]:
         results_dir: The repository's results folder.
 
     Returns:
-        Demo key to name, auroc (times 100), and megabytes, in racing order.
+        Demo key to name, auroc (times 100), and megabytes, in the order the page shows them.
 
     Raises:
         ValueError: When a model does not have exactly one row in a file.
@@ -165,5 +165,5 @@ def load_facts(results_dir: str | Path) -> dict[str, dict]:
             "auroc": one(overall, name, "estimate") * 100,
             "megabytes": one(weights, weight_name, "weight_bytes") / 1e6,
         }
-        for key, (name, weight_name) in RACERS.items()
+        for key, (name, weight_name) in MODELS.items()
     }
