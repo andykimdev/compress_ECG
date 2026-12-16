@@ -282,7 +282,7 @@ def cost_figure(times: pd.DataFrame, sizes: pd.DataFrame) -> Figure:
     note.annotate(
         "Shorter times and smaller sizes are better.\n\n"
         "Log scale: each grid line is 10 times the one\nto its left.\n\n"
-        "ONNX models ran on CPU only.\n\n"
+        "ONNX rows run in ONNX Runtime, the rest in PyTorch.\n\n"
         "Significance: speed has 3 repeats, too few for a\n"
         "p-value. A time counts as different from Student\n"
         "FP32 when their ranges do not overlap.\n"

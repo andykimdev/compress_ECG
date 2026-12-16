@@ -80,6 +80,11 @@ groups.
   transformer layers. Its largest cost is convolution, at 41.8% of only 1.7 ms. The rest is spread
   over hundreds of small calls that each do little work. Both come from
   [`operators.csv`](results/profiling/traces/cpu/operators.csv).
+- **Bottleneck after the Student, on the GPU:** Launching work, not computing. For one ECG, the GPU is
+  busy for 4.92 ms of the Teacher's 5.57 ms (88%) but only **0.34 ms of the Student's 2.33 ms (14%)**.
+  The rest is the CPU launching 148 small kernels one by one. Busy times come from
+  [`summary.csv`](results/profiling/traces/gpu/summary.csv), and the whole times from the same run
+  [without the profiler](results/profiling/traces/gpu/untraced_times.csv).
 
 Expected effects are the targets in our plan, or follow from the sizes. Where we set none in
 advance, the table says so. We chose these optimizations in the plan and took the CPU traces at the
@@ -88,9 +93,9 @@ end, so the first column explains each one with the profile in hand.
 | Hypothesis | Optimization | Expected effect | Measured effect |
 | --- | --- | --- | --- |
 | Most Teacher time is matrix multiplication, so a small convolutional model avoids it | Distill the Teacher into a 0.10M parameter Student | AUROC within about 2 points | CPU 135 times faster, GPU 3.0 times faster at batch 1. AUROC 1.78 points lower (2.22 to 1.33) |
-| Small calls cost more than the math at batch 1, so one compiled graph should help | Run the Student in ONNX Runtime | Faster, no target set | 5.0 times faster than PyTorch on CPU at batch 1, and 3.8 times at batch 8 |
+| Small calls cost more than the math at batch 1, so a runtime with less work per call should help | Run the Student in ONNX Runtime | Faster, no target set | Against PyTorch at batch 1, 5.0 times faster on CPU and 2.8 times on GPU |
 | Half the bits hold the same ranking | Store the Student in FP16 | Half the size, same AUROC | Half the size, same AUROC. 4.7 times slower on this CPU |
-| 8-bit weights and math shrink the model further | Quantize the Student to INT8 after training | About 0.1 MB | 0.11 MB, AUROC 0.11 points lower. 1.6 times slower than ONNX FP32 on CPU |
+| 8-bit weights and math shrink the model further | Quantize the Student to INT8 after training | About 0.1 MB | 0.11 MB, AUROC 0.11 points lower. 1.6 times slower than ONNX FP32 on CPU, and 1.9 times on GPU |
 | Training waits on looking up each batch's row and Teacher output | Index them once per run, and keep the loader workers alive in pinned memory | Less waiting, no target set | Wait falls from 15% to 1.2% of step time. 918 to 1,425 ECGs per second |
 
 The last row is a training change, timed in 3 alternating rounds with 4 loader workers. The files are
@@ -101,7 +106,7 @@ in [`results/student/profiling/`](results/student/profiling).
 ## 4. Results Summary
 
 The baseline is the Teacher. The optimized model is the final Student in ONNX Runtime FP32, the
-fastest version on a CPU. Speed is the median of 3 sessions, and accuracy is the mean of 6 seeds.
+fastest version on both devices. Speed is the median of 3 sessions, and accuracy is the mean of 6 seeds.
 
 | Metric | Baseline | Optimized | Change | Source |
 | --- | --- | --- | --- | --- |
@@ -109,7 +114,8 @@ fastest version on a CPU. Speed is the median of 3 sessions, and accuracy is the
 | Test calibration error, recalibrated | 1.14 | 1.04 | -0.10, not tested | [summary.csv](results/audit/test/summary.csv) |
 | CPU latency, batch 1 (p50) | 217.88 ms | 0.32 ms | 671 times faster | [timing_sessions.csv](results/profiling/timing_sessions.csv) |
 | CPU throughput, batch 8 | 4.7 ECGs/s | 6,112 ECGs/s | 1,311 times higher | [timing_sessions.csv](results/profiling/timing_sessions.csv) |
-| GPU throughput, batch 256, PyTorch | 830 ECGs/s | 133,333 ECGs/s | 160 times higher | [timing_sessions.csv](results/profiling/timing_sessions.csv) |
+| GPU latency, batch 1 (p50) | 5.49 ms | 0.65 ms | 8.5 times faster | [timing_sessions.csv](results/profiling/timing_sessions.csv) |
+| GPU throughput, batch 256 | 830 ECGs/s | 235,819 ECGs/s | 284 times higher | [timing_sessions.csv](results/profiling/timing_sessions.csv) |
 | Peak GPU memory, batch 256, PyTorch | 6,459 MB | 85 MB | 76 times smaller | [Teacher](results/teacher/final_speed_gpu.json), [Student](results/student/final_speed_gpu.json) |
 | Weight size | 361.5 MB | 0.42 MB | 871 times smaller | [weight_bytes.csv](results/profiling/weight_bytes.csv) |
 
@@ -285,15 +291,18 @@ every choice was frozen. Our target was an AUROC within about 2 points of the Te
   multiplications that take 78.9% of the Teacher's time. It also scores 2.03 points above
   EchoNext-Mini, which has 10 times its parameters. Copying the Teacher added 0.69 points over
   training the same Student on labels alone (p = 0.003, on Validation).
-- **ONNX Runtime:** This gives the same predictions 5.0 times faster at batch 1 and 3.8 times faster at
-  batch 8. The gain is larger at batch 1, where the profile shows less time in convolution and more in
-  small calls.
+- **Distillation on the GPU:** The gain is only 3.0 times at batch 1, because the GPU sits idle for most
+  of the Student's time. At batch 256 each launch does 256 times the work, and the gain is 160 times.
+- **ONNX Runtime:** This gives the same predictions 5.0 times faster on the CPU at batch 1 and 3.8 times
+  at batch 8. On the GPU it is 2.8 times faster at batch 1 and 1.8 times at batch 256. Both gains are
+  larger at batch 1, where the profiles show the least time in the math itself.
 - **What did not work, FP16 on CPU:** It is 4.7 times slower than FP32 at batch 1. The EPYC 9654 has no
   instructions for 16-bit arithmetic in this format.
-- **What did not work, INT8 for speed:** It is 1.6 times slower than ONNX FP32. The INT8 graph runs 162
-  [steps](results/profiling/traces/cpu/onnx_operators.json) that convert between 8-bit and 32-bit
-  numbers, which the FP32 graph does not have. INT8 also
-  raises calibration error by 0.70 points. It is worth using only where 0.11 MB matters.
+- **What did not work, INT8 for speed:** It is 1.6 times slower than ONNX FP32 on the CPU. The INT8
+  graph runs 162 [steps](results/profiling/traces/cpu/onnx_operators.json) that convert between 8-bit
+  and 32-bit numbers, which the FP32 graph does not have. On the GPU, ONNX Runtime runs none of its
+  convolutions in 8 bits. INT8 also raises calibration error by 0.70 points, so it is worth using only
+  where 0.11 MB matters.
 - **Trade-offs:** The Student costs 1.78 points of AUROC overall and 2.28 at ages 80 to 89. Recalibration
   on Validation lowers its calibration error from 3.37 to 1.04, at no cost to AUROC.
 

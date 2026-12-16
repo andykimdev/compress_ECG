@@ -64,14 +64,19 @@ tested in the claims table instead, where the same bias makes the test more caut
 | EchoNext-Mini | 1,046,080 | 4.20 MB | 3.46 (3.35 to 3.52) | 1.08 (1.08 to 1.11) | 2.16 (2.09 to 2.20) | 0.0085 (0.0084 to 0.0087) | Pending |
 | Final Student, FP32 | 104,436 | 0.42 MB | 1.61 (1.61 to 1.90) | 0.61 (0.56 to 0.63) | 1.81 (1.80 to 1.87) | 0.0075 (0.0075 to 0.0077) | Pending |
 | Final Student, FP16 | 104,436 | 0.21 MB | 7.53 (7.52 to 7.54) | 1.85 (1.85 to 2.01) | 3.53 (3.52 to 3.62) | 0.0096 (0.0094 to 0.0098) | Pending |
-| Final Student, ONNX FP32 | 104,436 | 0.42 MB | 0.32 (0.32 to 0.36) | 0.16 (0.16 to 0.19) | n/a | n/a | Pending |
-| Final Student, ONNX INT8 | 104,436 | 0.11 MB | 0.53 (0.52 to 0.68) | 0.32 (0.32 to 0.33) | n/a | n/a | Pending |
+| Final Student, ONNX FP32 | 104,436 | 0.42 MB | 0.32 (0.32 to 0.36) | 0.16 (0.16 to 0.19) | 0.65 (0.63 to 0.72) | 0.0042 (0.0041 to 0.0043) | Pending |
+| Final Student, ONNX INT8 | 104,436 | 0.11 MB | 0.53 (0.52 to 0.68) | 0.32 (0.32 to 0.33) | 1.22 (1.22 to 1.34) | 0.0069 (0.0068 to 0.0069) | Pending |
 
 CPU and GPU times are measured the same way. Each session times random ECGs and keeps its median
 call, and the table shows the median of 3 sessions with the lowest and highest in brackets. The
-first four rows run in PyTorch. The two ONNX rows run in ONNX Runtime on CPU only, so they have no GPU times. Compare INT8 with ONNX FP32. ONNX FP32 is the
-same model as the FP32 Student, checked against it on sample inputs within 0.001 when exported,
-so it has no separate quality row.
+first four rows run in PyTorch, and the two ONNX rows run in ONNX Runtime, so compare INT8 with ONNX
+FP32. ONNX FP32 is the same model as the FP32 Student, checked against it on sample inputs within
+0.001 when exported, so it has no separate quality row.
+
+On the GPU, ONNX Runtime runs none of the INT8 model's 36 convolutions in 8 bits. It converts the
+numbers back to 32 bits, uses its ordinary convolutions, and runs 37 of the conversions on the CPU.
+The INT8 GPU times therefore show what this runtime does, not what 8-bit math could do on this GPU.
+The INT8 quality rows come from the CPU, and no GPU scores were measured.
 
 ## Claims and their tests
 
@@ -118,10 +123,13 @@ and highest ratio across sessions.
 |---|---|---|---|
 | The Student runs faster than the Teacher on CPU | 135 times (114 to 137) | 349 times (336 to 383) | Yes |
 | The Student runs faster than EchoNext-Mini on CPU | 2.1 times (1.8 to 2.2) | 1.8 times (1.7 to 2.0) | Yes |
+| ONNX FP32 runs faster than the same Student in PyTorch on CPU | 5.0 times (4.5 to 5.9) | 3.8 times (2.9 to 3.8) | Yes |
 | ONNX INT8 runs slower than ONNX FP32 on CPU | 1.6 times (1.5 to 2.1) | 2.0 times (1.7 to 2.0) | Yes |
 | FP16 runs slower than FP32 on CPU | 4.7 times (4.0 to 4.7) | 3.0 times (2.9 to 3.6) | Yes, on this CPU |
 | The Student runs faster than the Teacher on the RTX PRO 6000 | 3.0 times (2.9 to 3.1) | 160 times (154 to 162) at batch 256 | Yes |
 | The Student runs faster than EchoNext-Mini on the RTX PRO 6000 | 1.19 times (1.12 to 1.22) | 1.13 times (1.08 to 1.16) at batch 256 | Yes, by about 10% to 20% |
+| ONNX FP32 runs faster than the same Student in PyTorch on the RTX PRO 6000 | 2.8 times (2.5 to 3.0) | 1.8 times (1.7 to 1.9) at batch 256 | Yes |
+| ONNX INT8 runs slower than ONNX FP32 on the RTX PRO 6000 | 1.9 times (1.7 to 2.1) | 1.6 times (1.6 to 1.7) at batch 256 | Yes |
 
 The FP16 result on CPU is about this processor. The EPYC 9654 has no instructions for 16-bit (FP16)
 arithmetic, so a CPU that has them could rank FP16 differently.
@@ -133,7 +141,9 @@ arithmetic, so a CPU that has them could rank FP16 differently.
 | Final Student training | 6 seeds on an NVIDIA L4, then the same 6 seeds retrained on an RTX PRO 6000 | Validation means 83.17 and 83.31, not distinguishable (p = 0.41) |
 | INT8 calibration draw | 3 draws of 512 training ECGs for each of the 6 seeds | Validation AUROC moved by 0.08 to 0.20 points within a seed. The draw means were 83.03, 83.03, and 83.05 |
 | CPU timing | 3 sessions on the same 4 pinned cores | Highest to lowest within 12% for every row except three, where the second session was slow: ONNX INT8 at batch 1 (30%), the FP32 Student at batch 1 (18%), and ONNX FP32 at batch 8 (18%). The medians shown are not moved by one slow session |
-| GPU timing on the RTX PRO 6000 | 3 sessions on one card on Dec 15 | Highest to lowest within 5.1% for every row |
+| GPU timing on the RTX PRO 6000, PyTorch rows | 3 sessions on one card on Dec 15 | Highest to lowest within 5.1% for every row |
+| GPU timing on the RTX PRO 6000, ONNX rows | 3 sessions on a second card on Dec 15 | Highest to lowest within 14% at batch 1 and 3.4% at batch 256 |
+| The PyTorch Student on that second card | 3 sessions, alternating with the ONNX ones | Medians 3.1% (batch 1) and 4.1% (batch 256) slower than the table. One batch 256 session was slow, at 0.0101 ms. These check the card and are not in the table |
 | GPU timing on Validation ECGs instead of random ones | 3 sessions of each on that card, alternating | Medians within 3.8%, some higher and some lower, and the ranges overlap in every row. Speed does not measurably depend on what the ECG shows |
 | GPU timing on other RTX PRO 6000 cards | 3 sessions on each of two cards on Dec 13 and 1 on Dec 10, on Validation ECGs | Medians within 3.0% of the table in every row |
 | GPU timing on an A100 | 3 sessions on Validation ECGs | Within 6% for every row except the FP32 Student at batch 256 (21%, one slow session). This is a different GPU model, so it is a cross-check only, not a table value |
@@ -166,6 +176,7 @@ arithmetic, so a CPU that has them could rank FP16 differently.
 - **CPU times:** 4 pinned threads of an AMD EPYC 9654, 30 timed calls per session after 5 warm-up
   calls, except the Teacher, with 10 and 2 because it is slow on CPU.
 - **GPU times:** An NVIDIA RTX PRO 6000, 50 timed calls per session after 10 warm-up calls.
+- **Scoring device:** The FP32 and FP16 Students were scored on a GPU, and INT8 on a CPU.
 - **Random ECGs:** Both devices time the same made-up input, random numbers in the shape of an ECG,
   so anyone can repeat the timing without patient data.
 
@@ -180,8 +191,10 @@ arithmetic, so a CPU that has them could rank FP16 differently.
   from the seed folders in [`results/student/`](results/student)
 - **INT8 calibration draws:** [`results/significance/int8_calibration_draws.csv`](results/significance/int8_calibration_draws.csv)
 - **CPU and GPU times:** [`results/profiling/timing_sessions.csv`](results/profiling/timing_sessions.csv),
-  in the rows with `random` inputs, from the `cpu_*` and `gpu_rtx_g5_random_*` session files in
-  [`results/profiling/sessions/`](results/profiling/sessions)
+  in the rows with `random` inputs, from the `cpu_*`, `gpu_rtx_g5_random_*`, and
+  `gpu_rtx_g4_random_onnx_*` session files in [`results/profiling/sessions/`](results/profiling/sessions)
+- **Second card check:** [`results/profiling/sessions/card_check/`](results/profiling/sessions/card_check)
+- **Profiler traces:** [`results/profiling/traces/`](results/profiling/traces), one forward pass per file
 - **GPU cross-checks:** The rows with `val` inputs in the same file, from the other `gpu_*` session
   files. The Dec 10 session is in [`results/student/final_speed_gpu.json`](results/student/final_speed_gpu.json),
   [`results/teacher/final_speed_gpu.json`](results/teacher/final_speed_gpu.json), and
