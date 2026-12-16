@@ -333,43 +333,47 @@ def test_several_scorings_per_epoch_add_rows_with_the_update_count(data_dir, tmp
     ]
 
 
-def test_patience_counts_scorings_so_training_can_stop_inside_an_epoch(data_dir, tmp_path):
-    torch.manual_seed(0)
+@pytest.fixture
+def script_scores(monkeypatch):
+    """Return a function that fixes the Validation scores of each scoring, so no test relies on a training path."""
+    def script(*scores: tuple[float, float]):
+        rows = iter(scores)
+
+        def scripted(*args, **kwargs):
+            mean, shd = next(rows)
+            return {"val_mean_auroc": mean, "val_shd_auroc": shd}
+
+        monkeypatch.setattr("compress_ecg.teacher.validation_scores", scripted)
+    return script
+
+
+def test_patience_counts_scorings_so_training_can_stop_inside_an_epoch(data_dir, tmp_path, script_scores):
+    script_scores((0.6, 0.6), (0.7, 0.7), (0.8, 0.8), (0.5, 0.5), (0.9, 0.9))
     train, val = EchoNextDataset(data_dir, "train"), EchoNextDataset(data_dir, "val")
-    # A large step size makes the score move up and down between scorings.
+
+    # 3 scorings per epoch, so the drop at the fourth one falls inside epoch 2.
     train_teacher(
-        Teacher(FakeEncoder()), train, val, tmp_path / "t", batch_size=2, head_lr=5.0, max_epochs=6, patience=1,
-        evals_per_epoch=3,
+        Teacher(FakeEncoder()), train, val, tmp_path / "t", batch_size=2, max_epochs=6, patience=1, evals_per_epoch=3,
     )
-    scores = [float(row["val_mean_auroc"]) for row in read_log(tmp_path / "t")]
-    # Training stops at the first scoring that is below the best one before it.
-    first_drop = next(i for i in range(1, 18) if scores[i] < max(scores[:i]))
-    assert len(scores) == first_drop + 1
-    assert len(scores) < 18
+
+    assert [(row["epoch"], row["step"]) for row in read_log(tmp_path / "t")] == [
+        ("1", "1"), ("1", "2"), ("1", "3"), ("2", "4"),
+    ]
 
 
-@pytest.mark.parametrize("select_by, other", [("shd", "mean"), ("mean", "shd")])
-def test_checkpoint_is_the_scoring_with_the_best_score_of_the_chosen_kind(select_by, other, data_dir, tmp_path):
-    # Give SHD its own Validation labels, so its score moves apart from the 12-output mean.
-    metadata_path = data_dir / "EchoNext_metadata_100k.csv"
-    metadata = pd.read_csv(metadata_path)
-    val_rows = metadata.index[metadata["split"].eq("val")]
-    metadata.loc[val_rows, LABEL_COLUMNS[SHD_INDEX]] = [1, 1, 1, 0, 0, 0]
-    metadata.to_csv(metadata_path, index=False)
-    torch.manual_seed(0)
+@pytest.mark.parametrize("select_by, best_epoch", [("shd", 3), ("mean", 2)])
+def test_checkpoint_is_the_scoring_with_the_best_score_of_the_chosen_kind(
+    select_by, best_epoch, data_dir, tmp_path, script_scores,
+):
+    # The mean score peaks at epoch 2 and the SHD score at epoch 3.
+    script_scores((0.6, 0.6), (0.9, 0.7), (0.7, 0.8), (0.5, 0.5))
     train, val = EchoNextDataset(data_dir, "train"), EchoNextDataset(data_dir, "val")
+
     best = train_teacher(
-        Teacher(FakeEncoder()), train, val, tmp_path / "t", head_lr=5.0, max_epochs=6, patience=10,
-        select_by=select_by,
+        Teacher(FakeEncoder()), train, val, tmp_path / "t", max_epochs=4, patience=10, select_by=select_by,
     )
-    log = read_log(tmp_path / "t")
-    assert len(log) == 6
-    best_epoch = {
-        kind: max(range(6), key=lambda i: (float(log[i][f"val_{kind}_auroc"]), i)) + 1 for kind in ("shd", "mean")
-    }
-    # The two rules must disagree here, or this test could not tell them apart.
-    assert best_epoch[select_by] != best_epoch[other]
-    assert torch.load(best, weights_only=True)["epoch"] == best_epoch[select_by]
+
+    assert torch.load(best, weights_only=True)["epoch"] == best_epoch
 
 
 @pytest.mark.parametrize("setting, value", [
