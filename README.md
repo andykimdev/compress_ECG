@@ -283,9 +283,9 @@ python scripts/run_demo.py --public-teacher
 - **Read the summary:** Each press brings in one more score, which are AUROC, AUROC for ages 80 to 89, and
   calibration error after recalibration.
 - **Parameters and scores:** The page reads them from [`results/`](results). They are not measured live.
-- **Names on screen:** Foundation Model is the Teacher, FDA Cleared Model (Research) is EchoNext-Mini,
-  and HPML Goat’s Model is the Student. EchoNext-Mini is the small research version of EchoNext, and
-  only the full EchoNext is FDA-cleared.
+- **Names on screen:** Each model shows a description under its name. EchoNext-Mini is labeled FDA
+  Cleared Research Model because it is the small research version of EchoNext, and only the full
+  EchoNext is FDA-cleared.
 
 **Checkpoints:** The six final Students are in [`results/student/`](results/student), as
 `student_hlw0.25_s42` to `_s47`. The Teacher is in a private Hugging Face repository, for team members
