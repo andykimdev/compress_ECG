@@ -53,7 +53,8 @@
   .lanes li { position: relative; transition: opacity .7s var(--ease); }
   .lanes li.hidden { opacity: 0; }
   .lanes li > * { position: absolute; top: calc(6.2 * var(--u)); transform: translateY(-50%); }
-  .name { max-width: calc(19 * var(--u)); font-size: calc(2.3 * var(--u)); line-height: 1.15; font-weight: 600; letter-spacing: -.01em; text-wrap: balance; }
+  .name { font-size: calc(2.5 * var(--u)); line-height: 1.15; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; }
+  .name small { display: block; margin-top: calc(.35 * var(--u)); font-size: calc(1.5 * var(--u)); font-weight: 400; letter-spacing: 0; color: var(--quiet); }
 
   .stage .heads { grid-template-columns: calc(20 * var(--u)) 1fr 1fr calc(16 * var(--u)); text-align: center; }
   .stage .heads span:first-child { grid-column: 2; }
@@ -84,9 +85,10 @@
   .summary .heads, .rows li { grid-template-columns: calc(36 * var(--u)) repeat(3, 1fr); text-align: right; }
   .summary .heads span:first-child { grid-column: 2; }
   .rows li { display: grid; align-items: center; border-top: 1px solid #e3e3e6; }
-  .rows .name { max-width: none; text-align: left; font-size: calc(2.9 * var(--u)); }
+  .rows .name { text-align: left; font-size: calc(3.2 * var(--u)); }
+  .rows .name small { font-size: calc(1.9 * var(--u)); }
   .rows p:not(.name) { font-size: calc(5.4 * var(--u)); font-weight: 600; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
-  .rows .size { white-space: nowrap; font-weight: 400; color: var(--quiet); }
+  .rows .size { font-weight: 400; color: var(--quiet); }
   .metric { transition: opacity .7s var(--ease); }
   .metric.hidden { opacity: 0; }
 
@@ -165,12 +167,19 @@ function drawOpeningTrace() {
 
 function millions(count) { return `${(count / 1e6).toFixed(count < 1e7 ? 2 : 1)}M`; }
 
+/* The description sits on its own smaller line under the name. */
+function describe(model) {
+  const line = document.createElement("small");
+  line.textContent = model.description;
+  return line;
+}
+
 function addModel(model, largest) {
   const box = LARGEST_BOX * Math.sqrt(model.parameters / largest);
   const lane = document.createElement("li");
   lane.className = "hidden";
   lane.innerHTML = '<p class="name"></p><div class="box"></div><p class="count"><b></b> parameters</p><p class="rate"><b></b>ECGs per second</p>';
-  lane.querySelector(".name").textContent = model.name;
+  lane.querySelector(".name").append(model.name, describe(model));
   lane.querySelector(".box").style.cssText = `background:${COLORS[model.key]};width:calc(${box} * var(--u));height:calc(${box} * var(--u))`;
   lane.querySelector(".count b").textContent = millions(model.parameters);
   lane.querySelector(".count").style.top = `calc(${CENTER_LINE + Math.max(box / 2, COUNT_CLEARANCE) + COUNT_GAP} * var(--u))`;
@@ -182,7 +191,7 @@ function addModel(model, largest) {
   const size = document.createElement("span");
   size.className = "size";
   size.textContent = `(${millions(model.parameters)})`;
-  name.append(`${model.name} `, size);
+  name.append(`${model.name} `, size, describe(model));
   auroc.textContent = model.auroc.toFixed(1);
   auroc80s.textContent = model.auroc_80s.toFixed(1);
   calibrationError.textContent = model.calibration_error.toFixed(2);

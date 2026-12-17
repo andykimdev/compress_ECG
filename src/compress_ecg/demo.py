@@ -22,11 +22,12 @@ import pandas as pd
 import torch
 from torch import nn
 
-# Demo key to the name on screen, then the model's name in estimates.csv and in the CPU benchmark files.
+# Demo key to the model's name in estimates.csv, the description shown under it, and its name in the
+# CPU benchmark files.
 MODELS = {
-    "teacher": ("Foundation Model", "Teacher", "teacher_fp32"),
-    "mini": ("FDA Cleared Model (Research)", "EchoNext-Mini", "mini_fp32"),
-    "student": ("HPML Goat\u2019s Model", "Student", "student_fp32"),
+    "teacher": ("Teacher", "Foundation Model", "teacher_fp32"),
+    "mini": ("EchoNext-Mini", "FDA Cleared Research Model", "mini_fp32"),
+    "student": ("Student", "HPML Goat\u2019s Model", "student_fp32"),
 }
 
 # Demo key to the calibration and metric columns of estimates.csv.
@@ -150,7 +151,7 @@ def load_facts(results_dir: str | Path) -> dict[str, dict]:
         results_dir: The repository's results folder.
 
     Returns:
-        Demo key to name (as shown on screen), parameters, and the SCORES (times 100), in the order the page
+        Demo key to name, description, parameters, and the SCORES (times 100), in the order the page
         shows them.
 
     Raises:
@@ -176,9 +177,10 @@ def load_facts(results_dir: str | Path) -> dict[str, dict]:
 
     return {
         key: {
-            "name": label,
+            "name": name,
+            "description": description,
             "parameters": int(one(benchmarks, benchmark_name, "parameter_count")),
             **{key: score(name, *columns) for key, columns in SCORES.items()},
         }
-        for key, (label, name, benchmark_name) in MODELS.items()
+        for key, (name, description, benchmark_name) in MODELS.items()
     }

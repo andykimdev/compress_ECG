@@ -90,15 +90,15 @@ def test_facts_pair_each_models_test_scores_with_its_parameter_count(tmp_path):
 
     assert load_facts(tmp_path) == {
         "teacher": {
-            "name": "Foundation Model", "parameters": 3000,
+            "name": "Teacher", "description": "Foundation Model", "parameters": 3000,
             "auroc": 90.0, "auroc_80s": 60.0, "calibration_error": 3.0,
         },
         "mini": {
-            "name": "FDA Cleared Model (Research)", "parameters": 700,
+            "name": "EchoNext-Mini", "description": "FDA Cleared Research Model", "parameters": 700,
             "auroc": 70.0, "auroc_80s": 40.0, "calibration_error": 2.0,
         },
         "student": {
-            "name": "HPML Goat\u2019s Model", "parameters": 500,
+            "name": "Student", "description": "HPML Goat\u2019s Model", "parameters": 500,
             "auroc": 80.0, "auroc_80s": 50.0, "calibration_error": 1.0,
         },
     }
