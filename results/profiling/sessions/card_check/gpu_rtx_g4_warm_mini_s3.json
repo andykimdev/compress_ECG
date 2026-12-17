@@ -1,0 +1,42 @@
+{
+  "model": "mini",
+  "checkpoint": "/DATA/process_KK/cnn_profiling_2/compress_ECG/external/IntroECG/7-EchoNext Minimodel/models/echonext_multilabel_minimodel/weights.pt",
+  "checkpoint_sha256": "aac57aad0ec9763021c6264e89c74e3d78f8b711159b1880e5bd4515d5e21cd6",
+  "parameters": 1046080,
+  "code": {
+    "commit": "d104f2e507d3a0f644dbb634a8f7997fb8904d4f",
+    "dirty": false
+  },
+  "torch": "2.14.1+cu130",
+  "inputs": "random",
+  "device": "cuda",
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+  "warmup": 300,
+  "repeats": 100,
+  "timed": "The model's forward pass on a batch that is already on the device. Reading from disk and data loading are not timed.",
+  "peak_gpu_memory": "Bytes from torch.cuda.max_memory_allocated over the warm-up and timed calls of one row. The model's weights and the input batch are included.",
+  "rows": [
+    {
+      "precision": "fp32",
+      "batch_size": 1,
+      "repeats": 100,
+      "ms_per_batch": 2.494,
+      "ms_per_ecg": 2.494,
+      "ms_per_ecg_p5": 2.0922,
+      "ms_per_ecg_p95": 2.6272,
+      "ecgs_per_second": 400.9655,
+      "peak_gpu_memory_bytes": 38637568
+    },
+    {
+      "precision": "fp32",
+      "batch_size": 256,
+      "repeats": 100,
+      "ms_per_batch": 2.27,
+      "ms_per_ecg": 0.0089,
+      "ms_per_ecg_p5": 0.0087,
+      "ms_per_ecg_p95": 0.0103,
+      "ecgs_per_second": 112773.3381,
+      "peak_gpu_memory_bytes": 132210176
+    }
+  ]
+}

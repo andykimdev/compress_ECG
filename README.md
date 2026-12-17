@@ -48,7 +48,7 @@ The report and presentation in `deliverables/` are the same files uploaded to Co
 ## 1. Problem Statement
 
 We target **inference**: scoring one ECG at a time on a CPU, as a clinic would, and large batches on
-a GPU. Our most accurate model, the Teacher, has 90.4 million parameters and takes 218 ms per ECG on
+a GPU. Our most accurate model, the Teacher, has 90.4 million parameters and takes 215 ms per ECG on
 4 CPU threads. The bottleneck we set out to remove is **compute**, the matrix multiplications that
 fill most of that time. Accuracy alone is not enough for a medical model, so every smaller version is
 also checked for calibration (whether a predicted 30% risk means 30%) and for its weakest patient
@@ -72,7 +72,7 @@ groups.
 
 ## 3. Baseline, Bottleneck and Optimizations
 
-- **Baseline:** The Teacher in PyTorch FP32. It takes 217.88 ms per ECG on the CPU and 5.49 ms on
+- **Baseline:** The Teacher in PyTorch FP32. It takes 215.23 ms per ECG on the CPU and 5.48 ms on
   the GPU at batch 1, and scores 85.78 AUROC on Test. EchoNext-Mini is the second reference, as the
   existing small model.
 - **Bottleneck:** Compute. In the profiler trace of one ECG on the CPU, **matrix multiplication is
@@ -93,42 +93,42 @@ end, so the first column explains each one with the profile in hand.
 | Hypothesis | Optimization | Expected effect | Measured effect |
 | --- | --- | --- | --- |
 | Most Teacher time is matrix multiplication, so a small convolutional model avoids it | Distill the Teacher into a 0.10M parameter Student | AUROC within about 2 points | CPU 135 times faster, GPU 3.0 times faster at batch 1. AUROC 1.78 points lower (2.22 to 1.33) |
-| Small calls cost more than the math at batch 1, so a runtime with less work per call should help | Run the Student in ONNX Runtime | Faster, no target set | Against PyTorch at batch 1, 5.0 times faster on CPU and 2.8 times on GPU |
+| Small calls cost more than the math at batch 1, so a runtime with less work per call should help | Run the Student in ONNX Runtime | Faster, no target set | Against PyTorch at batch 1, 4.9 times faster on CPU and 2.9 times on GPU |
 | Half the bits hold the same ranking | Store the Student in FP16 | Half the size, same AUROC | Half the size, same AUROC. 4.7 times slower on this CPU |
 | 8-bit weights and math shrink the model further | Quantize the Student to INT8 after training | About 0.1 MB | 0.11 MB, AUROC 0.11 points lower. 1.6 times slower than ONNX FP32 on CPU, and 1.9 times on GPU |
 | Training waits on looking up each batch's row and Teacher output | Index them once per run, and keep the loader workers alive in pinned memory | Less waiting, no target set | Wait falls from 15% to 1.2% of step time. 918 to 1,425 ECGs per second |
 
 The last row is a training change, timed in 3 alternating rounds with 4 loader workers. The files are
 in [`results/student/profiling/`](results/student/profiling). We also compared `torch.compile`,
-operator fusion, and ONNX Runtime on an Apple M2 laptop, with a profile of each, in the
-[speedup write-up](results/deployment/t08/analysis.md).
+operator fusion, and ONNX Runtime [on the same CPU and GPU](results/deployment/README.md#speedup-experiment)
+and on an Apple M2 laptop, with a [profile of each](results/deployment/t08/analysis.md).
 
 ---
 
 ## 4. Results Summary
 
 The baseline is the Teacher. The optimized model is the final Student in ONNX Runtime FP32, the
-fastest version on both devices. Speed is the median of 3 sessions, and accuracy is the mean of 6 seeds.
+fastest version we measured for one ECG at a time on both devices. Speed is the median of 3 sessions, and accuracy is the mean of 6 seeds.
 
 | Metric | Baseline | Optimized | Change | Source |
 | --- | --- | --- | --- | --- |
 | Test AUROC | 85.78 | 84.00 | -1.78 (-2.22 to -1.33) | [comparisons.csv](results/significance/test/comparisons.csv) |
 | Test calibration error, recalibrated | 1.14 | 1.04 | -0.10, not tested | [summary.csv](results/audit/test/summary.csv) |
-| CPU latency, batch 1 (p50) | 217.88 ms | 0.32 ms | 671 times faster | [timing_sessions.csv](results/profiling/timing_sessions.csv) |
-| CPU throughput, batch 8 | 4.7 ECGs/s | 6,112 ECGs/s | 1,311 times higher | [timing_sessions.csv](results/profiling/timing_sessions.csv) |
-| GPU latency, batch 1 (p50) | 5.49 ms | 0.65 ms | 8.5 times faster | [timing_sessions.csv](results/profiling/timing_sessions.csv) |
-| GPU throughput, batch 256 | 830 ECGs/s | 235,819 ECGs/s | 284 times higher | [timing_sessions.csv](results/profiling/timing_sessions.csv) |
+| CPU latency, batch 1 (p50) | 215.23 ms | 0.32 ms | 665 times faster | [timing_sessions.csv](results/profiling/timing_sessions.csv) |
+| CPU throughput, batch 8 | 4.7 ECGs/s | 6,114 ECGs/s | 1,313 times higher | [timing_sessions.csv](results/profiling/timing_sessions.csv) |
+| GPU latency, batch 1 (p50) | 5.48 ms | 0.64 ms | 8.5 times faster | [timing_sessions.csv](results/profiling/timing_sessions.csv) |
+| GPU throughput, batch 256 | 755 ECGs/s | 237,361 ECGs/s | 314 times higher | [timing_sessions.csv](results/profiling/timing_sessions.csv) |
 | Peak GPU memory, batch 256, PyTorch | 6,459 MB | 85 MB | 76 times smaller | [Teacher](results/teacher/final_speed_gpu.json), [Student](results/student/final_speed_gpu.json) |
-| CPU cost per million ECGs, batch 1 | $7.57 | $0.0113 | 671 times cheaper | [cost_per_million.csv](results/deployment/cost_per_million.csv) |
+| CPU cost per million ECGs, batch 1 | $7.47 | $0.0112 | 665 times cheaper | [cost_per_million.csv](results/deployment/cost_per_million.csv) |
 | Weight size | 361.5 MB | 0.42 MB | 871 times smaller | [weight_bytes.csv](results/profiling/weight_bytes.csv) |
 
 **Measurement method:** Each session times random ECGs already in memory and keeps its median call.
-The table gives the median of 3 sessions. The CPU makes 30 timed calls after 5 warm-up calls, except
-for the Teacher, with 10 and 2. The GPU makes 50 after 10, and waits for the GPU to finish before each
-clock reading. [FINAL_RESULTS.md](FINAL_RESULTS.md) gives every range, interval, and test.
+The table gives the median of 3 sessions, each with 100 timed calls after 300 warm-up calls. The
+Teacher on the CPU uses 20 and 20, because it is slow there. On the GPU, the clock is read only after
+the GPU has finished. [FINAL_RESULTS.md](FINAL_RESULTS.md) gives every range, interval, and test.
 
 **Headline result:** A 104,436 parameter Student scores ECGs 135 times faster than its 90.4 million
-parameter Teacher on 4 CPU threads, 671 times faster in ONNX Runtime, for 1.78 points of AUROC
+parameter Teacher on 4 CPU threads, 665 times faster in ONNX Runtime, for 1.78 points of AUROC
 (85.78 to 84.00 on 5,442 Test ECGs).
 
 ---
@@ -238,19 +238,19 @@ Open a trace at https://ui.perfetto.dev. The traces behind Section 3 are in
 
 ### 6.6 Quickstart: Headline Result
 
-This reproduces the speedup in Section 4 with public files only. The last command takes about 1
-minute on 4 CPU threads, after a 1.5 GB download.
+This reproduces the speedup in Section 4 with public files only. The last command takes about 2
+minutes on 4 CPU threads, after a 1.5 GB download.
 
 ```bash
 pip install -r requirements-teacher.txt
 bash scripts/download_weights.sh
 python scripts/benchmark_cpu.py --student results/student/student_hlw0.25_s42/best_student.pt \
-  --include-mini --public-teacher --batch-sizes 1 8 --threads 4 --warmup 2 --repeats 10 \
+  --include-mini --public-teacher --batch-sizes 1 8 --threads 4 --warmup 20 --repeats 20 \
   --output runs/quickstart.csv
 ```
 
 Divide `latency_p50_ms` of `teacher_public_weights` by that of `student_fp32`. In a fresh clone on our
-server this gave 218.2 ms and 1.60 ms at batch 1, which is **136 times**. The ratio will differ on
+server this gave 209.1 ms and 1.60 ms at batch 1, which is **130 times**. The ratio will differ on
 another CPU.
 
 - **The Teacher here:** It has the same design as ours, with the public ECG-FM weights in place of our
@@ -325,10 +325,14 @@ every choice was frozen. Our target was an AUROC within about 2 points of the Te
   EchoNext-Mini, which has 10 times its parameters. Copying the Teacher added 0.69 points over
   training the same Student on labels alone (p = 0.003, on Validation).
 - **Distillation on the GPU:** The gain is only 3.0 times at batch 1, because the GPU sits idle for most
-  of the Student's time. At batch 256 each launch does 256 times the work, and the gain is 160 times.
-- **ONNX Runtime:** This gives the same predictions 5.0 times faster on the CPU at batch 1 and 3.8 times
-  at batch 8. On the GPU it is 2.8 times faster at batch 1 and 1.8 times at batch 256. Both gains are
+  of the Student's time. At batch 256 each launch does 256 times the work, and the gain is 170 times.
+- **ONNX Runtime:** This gives the same predictions 4.9 times faster on the CPU at batch 1 and 3.4 times
+  at batch 8. On the GPU it is 2.9 times faster at batch 1 and 1.8 times at batch 256. Both gains are
   larger at batch 1, where the profiles show the least time in the math itself.
+- **torch.compile on the CPU:** It is 1.6 times faster than regular PyTorch at batch 1, and ONNX Runtime
+  beats it at every batch size we tried.
+- **torch.compile on the GPU:** It is 2.2 times faster than regular PyTorch at batch 1, behind ONNX
+  Runtime at 2.8 times. At batch 256 it is the fastest, at 2.1 times against 1.8 for ONNX Runtime.
 - **What did not work, FP16 on CPU:** It is 4.7 times slower than FP32 at batch 1. The EPYC 9654 has no
   instructions for 16-bit arithmetic in this format.
 - **What did not work, INT8 for speed:** It is 1.6 times slower than ONNX FP32 on the CPU. The INT8

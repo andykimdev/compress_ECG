@@ -6,6 +6,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
+import torch
+
+from compress_ecg.profiling import exact_convolutions
 
 
 def test_gpu_costs_match_t11_and_keep_precision(load_script):
@@ -107,3 +110,14 @@ def test_final_sessions_give_every_audited_model_a_cost_and_a_point(load_script,
     assert (len(points), points["model"].nunique(), omitted) == (11, 6, [])
     assert scores["seed"].dropna().tolist() == [42, 42, 42]
     assert points["worst_group_size"].ge(100).all()
+
+
+def test_exact_convolutions_turns_tf32_off_and_restores_it_after_an_error():
+    before = torch.backends.cudnn.allow_tf32
+
+    with pytest.raises(RuntimeError), exact_convolutions():
+        inside = torch.backends.cudnn.allow_tf32
+        raise RuntimeError
+
+    assert (inside, torch.backends.cudnn.allow_tf32) == (False, before)
+    assert before is True

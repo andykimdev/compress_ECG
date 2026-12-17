@@ -1,0 +1,67 @@
+{
+  "model": "student",
+  "files": {
+    "fp32_onnx": {
+      "path": "checkpoints/quantized/student_hlw0.25_s42/student_fp32.onnx",
+      "sha256": "2df6e99720ce1e9df38b57febf79c6b5b80092aac9ac9a7a6416279be04b5789",
+      "nodes": {
+        "CUDAExecutionProvider": {
+          "Add": 16,
+          "Concat": 2,
+          "Conv": 36,
+          "Gemm": 1,
+          "GlobalAveragePool": 1,
+          "MaxPool": 2,
+          "Relu": 33,
+          "Reshape": 1,
+          "Squeeze": 1,
+          "Unsqueeze": 1
+        }
+      },
+      "max_logit_difference_from_cpu": 0.0002397298812866211
+    }
+  },
+  "code": {
+    "commit": "2be62b7ed0f6070e146ec8671034a31f3ec3631e",
+    "dirty": false
+  },
+  "onnxruntime": "1.23.2",
+  "inputs": "random",
+  "device": "cuda",
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+  "warmup": 10,
+  "repeats": 50,
+  "timed": "The model's forward pass in ONNX Runtime on a batch that is already on the device, with the logits left there. Reading from disk and data loading are not timed.",
+  "rows": [
+    {
+      "precision": "fp32_onnx",
+      "batch_size": 1,
+      "repeats": 50,
+      "ms_per_batch": 0.7401,
+      "ms_per_ecg": 0.7401,
+      "ms_per_ecg_p5": 0.732,
+      "ms_per_ecg_p95": 0.7688,
+      "ecgs_per_second": 1351.2331
+    },
+    {
+      "precision": "fp32_onnx",
+      "batch_size": 8,
+      "repeats": 50,
+      "ms_per_batch": 0.7451,
+      "ms_per_ecg": 0.0931,
+      "ms_per_ecg_p5": 0.0922,
+      "ms_per_ecg_p95": 0.0953,
+      "ecgs_per_second": 10737.3176
+    },
+    {
+      "precision": "fp32_onnx",
+      "batch_size": 256,
+      "repeats": 50,
+      "ms_per_batch": 1.0763,
+      "ms_per_ecg": 0.0042,
+      "ms_per_ecg_p5": 0.0042,
+      "ms_per_ecg_p95": 0.0043,
+      "ecgs_per_second": 237846.4101
+    }
+  ]
+}

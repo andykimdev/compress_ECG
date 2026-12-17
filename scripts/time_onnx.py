@@ -126,8 +126,9 @@ def main(argv: list[str] | None = None) -> None:
                         help="Fill the batches with random numbers, as the CPU benchmark does, or with a split's ECGs")
     parser.add_argument("--device", default="cuda", choices=tuple(PROVIDERS))
     parser.add_argument("--batch-sizes", type=int, nargs="+", default=[1, 8, 64, 256])
-    parser.add_argument("--warmup", type=int, default=10, help="Untimed calls before each measurement")
-    parser.add_argument("--repeats", type=int, default=50, help="Timed calls per measurement")
+    parser.add_argument("--warmup", type=int, default=300,
+                        help="Untimed calls before each measurement. Too few leave a small model in its slow start")
+    parser.add_argument("--repeats", type=int, default=100, help="Timed calls per measurement")
     parser.add_argument("--output", type=Path, default=Path("results/student/student_onnx_speed.json"),
                         help="JSON file for the summary numbers, which are safe to commit")
     args = parser.parse_args(argv)

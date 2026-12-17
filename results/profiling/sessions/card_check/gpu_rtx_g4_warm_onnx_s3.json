@@ -1,0 +1,102 @@
+{
+  "model": "student",
+  "files": {
+    "fp32_onnx": {
+      "path": "checkpoints/quantized/student_hlw0.25_s42/student_fp32.onnx",
+      "sha256": "2df6e99720ce1e9df38b57febf79c6b5b80092aac9ac9a7a6416279be04b5789",
+      "nodes": {
+        "CUDAExecutionProvider": {
+          "Add": 16,
+          "Concat": 2,
+          "Conv": 36,
+          "Gemm": 1,
+          "GlobalAveragePool": 1,
+          "MaxPool": 2,
+          "Relu": 33,
+          "Reshape": 1,
+          "Squeeze": 1,
+          "Unsqueeze": 1
+        }
+      },
+      "max_logit_difference_from_cpu": 0.0002397298812866211
+    },
+    "int8_onnx": {
+      "path": "checkpoints/quantized/student_hlw0.25_s42/student_int8.onnx",
+      "sha256": "4fd7d1f980e39a84d10759d30a52f98b4bce9ce4eb75c2e359fabe2e9159eb6c",
+      "nodes": {
+        "CPUExecutionProvider": {
+          "DequantizeLinear": 37
+        },
+        "CUDAExecutionProvider": {
+          "Add": 16,
+          "Concat": 2,
+          "Conv": 36,
+          "DequantizeLinear": 127,
+          "Gemm": 1,
+          "GlobalAveragePool": 1,
+          "MaxPool": 2,
+          "MemcpyFromHost": 37,
+          "QuantizeLinear": 74,
+          "Relu": 33,
+          "Reshape": 1,
+          "Squeeze": 1,
+          "Unsqueeze": 1
+        }
+      },
+      "max_logit_difference_from_cpu": 0.061579346656799316
+    }
+  },
+  "code": {
+    "commit": "d104f2e507d3a0f644dbb634a8f7997fb8904d4f",
+    "dirty": false
+  },
+  "onnxruntime": "1.23.2",
+  "inputs": "random",
+  "device": "cuda",
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+  "warmup": 300,
+  "repeats": 100,
+  "timed": "The model's forward pass in ONNX Runtime on a batch that is already on the device, with the logits left there. Reading from disk and data loading are not timed.",
+  "rows": [
+    {
+      "precision": "fp32_onnx",
+      "batch_size": 1,
+      "repeats": 100,
+      "ms_per_batch": 0.6976,
+      "ms_per_ecg": 0.6976,
+      "ms_per_ecg_p5": 0.6824,
+      "ms_per_ecg_p95": 0.8395,
+      "ecgs_per_second": 1433.528
+    },
+    {
+      "precision": "fp32_onnx",
+      "batch_size": 256,
+      "repeats": 100,
+      "ms_per_batch": 1.0902,
+      "ms_per_ecg": 0.0043,
+      "ms_per_ecg_p5": 0.0042,
+      "ms_per_ecg_p95": 0.0043,
+      "ecgs_per_second": 234818.1631
+    },
+    {
+      "precision": "int8_onnx",
+      "batch_size": 1,
+      "repeats": 100,
+      "ms_per_batch": 1.3461,
+      "ms_per_ecg": 1.3461,
+      "ms_per_ecg_p5": 1.3296,
+      "ms_per_ecg_p95": 1.4154,
+      "ecgs_per_second": 742.8842
+    },
+    {
+      "precision": "int8_onnx",
+      "batch_size": 256,
+      "repeats": 100,
+      "ms_per_batch": 1.6919,
+      "ms_per_ecg": 0.0066,
+      "ms_per_ecg_p5": 0.0066,
+      "ms_per_ecg_p95": 0.0068,
+      "ecgs_per_second": 151309.6198
+    }
+  ]
+}

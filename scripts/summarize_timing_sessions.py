@@ -42,8 +42,9 @@ def gpu_rows(paths: list[Path]) -> pd.DataFrame:
         # Files from before the inputs setting name the split their ECGs came from.
         inputs = result["inputs"] if "inputs" in result else result["split"]
         for row in result["rows"]:
+            # ms_per_ecg in these files has 4 decimals, too few for a batch of 256.
             rows.append({"model": f"{result['model']}_{row['precision']}", "batch_size": row["batch_size"],
-                         "cpu_threads": None, "ms_per_ecg": row["ms_per_ecg"], "device": "gpu",
+                         "cpu_threads": None, "ms_per_ecg": row["ms_per_batch"] / row["batch_size"], "device": "gpu",
                          "hardware": result.get("gpu"), "inputs": inputs, "session": path.name})
     return pd.DataFrame(rows)
 
