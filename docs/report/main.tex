@@ -1,0 +1,329 @@
+\documentclass[conference]{IEEEtran}
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage[hyphens]{url}
+\def\UrlBreaks{\do\/\do-}
+\usepackage{array}
+
+\graphicspath{{figures/}}
+
+\begin{document}
+
+\title{Shrinking an FDA-Cleared Heart Disease ECG Model Without Breaking Its Calibration or Fairness}
+
+\author{\IEEEauthorblockN{Andy Kim, Jason P'ng, Robert Stott, Sanjay Kumar, Shaurya Dugar}
+\IEEEauthorblockA{\parbox{\textwidth}{\centering GitHub: \url{https://github.com/andykimdev/compress_ECG} (dashboard export: \texttt{results/dashboard})\\
+W\&B dashboard (members only): \url{https://forge.coreweave.com/wandb/kk3851-columbia-university/compress-ecg/reports/--VmlldzoxODQ1ODkzMw}}}}
+
+\maketitle
+
+\begin{abstract}
+Structural heart disease often goes undiagnosed because confirming it takes a heart ultrasound. EchoNext, an FDA-cleared model, can flag patients who may have it from a routine ECG, which is cheaper and easier to get. We asked how small a model like this can get before it stops being useful. We fine-tuned a large ECG model with 90.4 million parameters to act as a teacher, then trained a student with 104,436 parameters to copy its predictions. We also tested 16-bit and 8-bit versions of the student and ran it in ONNX Runtime, a faster way to run a trained model. On 5,442 test patients, the student reached an AUROC of 84.0, compared with 85.8 for the teacher and 82.0 for EchoNext-Mini, a public version of EchoNext with ten times as many parameters as our student. On four CPU threads, one ECG took 215~ms with the teacher, 1.6~ms with the student, and 0.32~ms with the student in ONNX Runtime. The student trailed the teacher by 1.8 points overall and by 2.3 points for patients in their 80s, and the 8-bit version changed the screening result for 3.3\% of patients even though its AUROC fell by only 0.1 points. The student's risk estimates were off by 3.4 percentage points on average, and rescaling them cut that to 1.0. A heart screening model can be small enough to run in under 2~ms without a GPU, but accuracy should not be the only thing checked along the way.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Electrocardiogram, knowledge distillation, model compression, post-training quantization, structural heart disease.
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+\subsection{Background}
+Structural heart disease (SHD) includes abnormalities affecting the heart's valves, chambers, and overall structure or function. Echocardiography is commonly used to identify these conditions but it requires specialized equipment and resources. A standard 12-lead electrocardiogram (ECG) however, is inexpensive, widely available, and consistently collected in clinical settings. Recent developments in machine learning have shown that deep learning models can be particularly useful for identifying signs of structural heart disease directly from ECG recordings \cite{r1}. The FDA-cleared EchoNext system demonstrates the potential of ECG-based screening \cite{r5}, while the publicly available EchoNext-Mini model provides a smaller baseline for further research \cite{r2}. However, the computational requirements of these models can still limit their efficiency and practical deployment, motivating the development of smaller models that retain reliable predictive performance.
+
+\subsection{Problem Statement}
+The core objective of this project is to investigate to what extent it is possible to compress an ECG-based structural heart disease prediction model while preserving its predictive performance and reliability. Specifically, we aim to substantially reduce model size, memory requirements, and inference cost while limiting the decrease in AUROC to approximately two percentage points relative to a larger Teacher model. Accuracy alone doesn't tell us whether a compressed model is still reliable. Compression can also affect how well its predicted probabilities reflect actual risk and how consistently it performs across different patient groups \cite{r11}, \cite{r16}. Because of this, we also examine calibration, sensitivity, and subgroup performance to understand what, if anything, is lost as the model becomes smaller and more efficient.
+
+\subsection{Scope}
+We focus on improving inference efficiency through knowledge distillation, reduced numerical precision, and runtime optimization. We fine-tune a pretrained ECG foundation model (ECG-FM) \cite{r14} to serve as the Teacher and use knowledge distillation to train a much smaller Student based on the EchoNext-Mini architecture. We then apply FP16 conversion and static INT8 post-training quantization to investigate further reductions in model storage and computational requirements. Performance is evaluated using CPU and GPU benchmarks, including latency, throughput, memory usage, and model size, as well as predictive accuracy, calibration, and subgroup analyses. We evaluate inference performance on both CPU and GPU hardware using PyTorch and ONNX Runtime, including comparisons between FP32 and INT8 ONNX models. Although the INT8 model was also benchmarked on GPU, its execution path did not use native INT8 convolution operations, so these results do not demonstrate fully accelerated GPU INT8 inference. To keep the experimental scope manageable, we did not pursue pruning, quantization-aware training, or a systematic search over additional Student architectures. Our main evaluation focuses on reproducible CPU and GPU benchmarks rather than full clinical or embedded-device deployment.
+
+\section{Literature Review}
+
+\subsection{Related Work}
+EchoNext was developed with 1.2 million pairs of ECGs and heart ultrasounds from about 230,000 patients. On a set of 150 ECGs, it was right 77.3\% of the time, compared with 64.0\% for 13 cardiologists \cite{r1}. Its authors also released a public set of 100,000 ECGs and EchoNext-Mini, a model built from that smaller set \cite{r2}. EchoNext-Mini scores an AUROC of 82.0, compared with 83.1 for the full model on the same test set \cite{r1}. When another group tested EchoNext-Mini on 45,878 patients from a different hospital, its AUROC fell to 79.0. Its risk estimates for individual conditions were also too high. For aortic stenosis, the average predicted risk was 40.4\%, but only 5.1\% of patients had it \cite{r7}.
+
+Another approach is to start from a large model that has already learned from many ECGs. ECG-FM was developed with 1.5 million ECGs \cite{r14}, and ECGFounder with more than 10 million \cite{r15}. Do et al. fine-tuned ECG-FM on the EchoNext-Mini data and reached an average AUROC of 85.1 across six heart conditions, compared with 82.5 for a model trained from scratch \cite{r8}. We use ECG-FM as our teacher, but with 90.4 million parameters it takes 215~ms per ECG on four CPU threads, 135 times as long as our student.
+
+Others have worked on making ECG models smaller. Millar et al. built one that takes up about 370~KB and runs on very small chips. On PTB-XL, a public ECG dataset, it scores an AUROC of 89.3, compared with 91.9 for ECGFounder, which has 30.7 million parameters \cite{r9}. Gaurhar et al. made ECG models up to 10.4 times smaller by removing weights and storing the rest in fewer bits, and reported no loss in performance \cite{r10}. Shrinking a model can have hidden costs, though. Hooker et al. removed 95\% of the weights from a model that spots blond hair in photos. Its false positive rate rose by 12.7\% overall but by 49.5\% for men, and blond men made up less than 1\% of the training photos \cite{r16}. Misra et al. also worked with image models and found that removing weights made their confidence less reliable on every dataset they tested \cite{r11}. ECG models can also be uneven to begin with. One that predicts heart failure had an AUROC of 80 for patients aged 40 and under, but 66 for patients over 80 \cite{r12}.
+
+\subsection{How Our Project Differs}
+The two ECG compression papers above focus on size, speed, and accuracy. We also check whether the smaller model's risk estimates can still be trusted and whether it works equally well for different groups of patients. We ran the same checks on the teacher, the student, and its 16-bit and 8-bit versions, using the same 5,442 test patients each time. We looked at results by age, sex, race and ethnicity, and care setting, and counted how many patients would get a different screening result after the model was stored in fewer bits. We also timed every version on the same CPU and GPU, because a smaller model is not always a faster one. Our 8-bit student takes up 0.11~MB instead of 0.42~MB, but in ONNX Runtime it needs 0.52~ms per ECG on the CPU, compared with 0.32~ms for the 32-bit version.
+
+\section{Methodology}
+
+\subsection{Data}
+We ran our experiments on EchoNext v1.1.1 \cite{r2}, which contains 100,000 ECGs from 36,286 patients. We kept the official splits and checked that no patient appeared in more than one set. The training set contained 72,475 ECGs from 26,218 patients. Validation and test contained 4,626 and 5,442 ECGs, respectively, with one ECG per patient in each set. We excluded the 17,457 records marked \texttt{no\_split} because they include earlier ECGs from patients in validation and test. We matched each waveform and its tabular features to the metadata in the original row order.
+
+We gave the models a 10-second, 12-lead ECG sampled at 250~Hz and seven tabular features. The features were sex, age at ECG, ventricular rate, atrial rate, PR interval, QRS duration, and corrected QT interval. We fed EchoNext-Mini and the Student the preprocessed inputs from the release.
+
+We trained the models to make 12 independent binary predictions. Eleven covered individual findings, and the last indicated moderate-or-greater structural heart disease (SHD). We used that composite label as our main outcome. EchoNext provides it for every ECG. We masked missing component labels and kept the supplied negative labels, including those for patients without available echocardiographic measurements.
+
+\subsection{Models}
+
+\subsubsection{Teacher}
+We adapted the pretrained ECG-FM encoder \cite{r14} to predict all 12 EchoNext outcomes. We resampled each ECG to 500~Hz with linear interpolation, standardized each lead over the full recording, and split the ECG into two five-second windows. We averaged encoder features across time and both windows, then added the waveform head's logits (raw scores) to those from a linear head on the seven tabular features.
+
+We fine-tuned the encoder at a learning rate of $10^{-5}$ and the prediction heads at $10^{-4}$. We used 0.5 dropout in the waveform head and an exponential moving average of the weights with a target decay of 0.999. We selected each checkpoint by validation SHD area under the receiver operating characteristic curve (AUROC), averaged the weights from seeds 42--47, and froze the resulting 90,383,340-parameter Teacher for Student training.
+
+\subsubsection{Student}
+We narrowed EchoNext-Mini's 1-D ResNet from 16 to 5 base channels and kept its four stages and [3, 4, 6, 3] residual blocks. The new stage widths were 5, 10, 20, and 40. We combined global average- and max-pooled waveform features with seven tabular inputs before the 12-output classifier. The parameter count fell from 1,046,080 to 104,436 (Appendix~\ref{app:tables}, Table~\ref{tab:arch}).
+
+We trained the Student from scratch and saved the frozen Teacher's logits for every training ECG so we could look them up by row ID in shuffled batches. We combined binary cross-entropy on observed labels (weight 0.25) with binary cross-entropy on Teacher predictions for all 12 outputs (weight 0.75). For the Teacher term, we divided both sets of logits by $T = 2$ before applying the sigmoid and multiplied the loss by $T^2$ (Appendix~\ref{app:eq}, (\ref{eq:soft})--(\ref{eq:student})).
+
+We trained with AdamW for up to 50 epochs using batch size 32, a learning rate of $10^{-3}$, and weight decay of $10^{-4}$. We stopped after seven epochs without a validation SHD AUROC gain greater than 0.001 and kept the checkpoint with the highest validation score.
+
+In a pilot with EchoNext-Mini as Teacher, we tested temperatures $\{1, 2\}$ and learning rates $\{10^{-4}, 3 \times 10^{-4}, 10^{-3}\}$. With ECG-FM, we swept hard-label weights $\{0, 0.25, 0.50, 0.75\}$ at seed 42, then compared $\{0.25, 0.50, 1.0\}$ on validation across six seeds. We used 0.25 for the six final runs on an NVIDIA L4 and repeated the settings on an RTX PRO 6000 to check validation reproducibility.
+
+\subsection{Optimization Scope}
+We worked on both training and inference. During training, we wanted each batch to reach the GPU sooner. We indexed the metadata and Teacher scores before training, kept the loader workers active across epochs, and used pinned host memory with non-blocking GPU transfers. For inference, we aimed to reduce model storage and latency while keeping test SHD AUROC within two percentage points of the Teacher.
+
+We made an FP16 copy of each Student in PyTorch and exported its FP32 model to ONNX. Before quantizing, we passed sample inputs through both FP32 versions and checked that their logits agreed within absolute and relative tolerances of $10^{-3}$. We then applied static INT8 post-training quantization in ONNX Runtime using the Quantize--Dequantize format. The quantizer used signed 8-bit weights and activations for supported Conv, Gemm, and MatMul operations. We calibrated each model with a seeded sample of 512 training ECGs and used three draws per seed to check how the calibration records affected validation scores.
+
+We kept the same FP32 Student checkpoint and compared eager PyTorch, Conv1d--BatchNorm folding, \texttt{torch.compile} with TorchInductor, and ONNX Runtime. To measure the effect of precision, we compared FP16 with FP32 in PyTorch and INT8 with FP32 in ONNX Runtime. That gave each lower-precision model a reference in the same runtime.
+
+\subsection{Baselines}
+We used the fine-tuned Teacher as our predictive performance reference and released EchoNext-Mini as our reference for model architecture and efficiency. To see what distillation added, we trained the same narrow Student on ground-truth labels alone using the same six seeds. We ran histogram gradient boosting on the seven tabular inputs. For logistic regression, we added measures of spread and percentiles from each ECG lead. We also checked on validation whether flags for filled atrial-rate and PR-interval values improved the logistic model.
+
+\subsection{Profiling Tools}
+We used PyTorch Profiler, ONNX Runtime operator traces, and Perfetto to examine operations, GPU kernel launches, device transfers, and input waits. We ran the speed tests separately to keep profiler overhead out of the timings. For the data-loader comparison, we alternated the before and after configurations over three rounds on an RTX PRO 6000. The main comparison used batches of 32, four loader workers, 40 warm-up steps, and 400 timed steps per run. We measured how long it took to fetch a batch separately from the work between data transfer and the optimizer update. We waited for the GPU to finish at the end of each step.
+
+We pinned four threads on an AMD EPYC 9654 and tested CPU batch sizes of 1 and 8. On an NVIDIA RTX PRO 6000, we tested GPU batches of 1 and 256. We put synthetic inputs in memory before timing the forward passes and synchronized GPU work for each measurement. For each setting, we ran three sessions with 300 warm-up calls and 100 timed calls per session. The CPU Teacher used 20 calls for each. We divided the median batch time in each session by the batch size and reported the median and range across sessions.
+
+We timed both ONNX versions on CPU and GPU. On GPU, the traces showed that the INT8 graph converted values back to floating point before convolution. We report GPU timing for that execution path and use CPU predictions to assess INT8 prediction quality.
+
+\subsection{Bottleneck Diagnosis}
+We started with one ECG at a time to see what limited single-ECG inference. On CPU, matrix multiplication took 78.9\% of the Teacher's self operator time. Convolution kernels took the largest share for the Student at 41.8\%. On GPU, the Student launched 148 kernels for one ECG. Those kernels occupied about 0.34~ms in the trace, and the matching forward pass without the profiler took 2.33~ms. The gap pointed to the cost of launching many small kernels. We used it to interpret our comparisons of compilation, operator folding, and ONNX Runtime. We also found a separate delay during training. Fetching a batch took about 15\% of a step before the data-loader changes.
+
+\subsection{Evaluation Metrics}
+We chose settings on validation and froze them before evaluating the test set.
+\begin{itemize}
+\item \textbf{SHD discrimination.} We used AUROC to measure how well the model ranked patients with SHD above those without it.
+\item \textbf{Calibration.} Brier score measured the mean squared difference between predicted probabilities and observed 0/1 labels. For expected calibration error (ECE), we grouped predictions into 10 equal-count bins and averaged the absolute gaps between mean predicted risk and observed disease rate, weighting by bin size.
+\item \textbf{Recalibration.} We fit a positive scale and an offset to each output's validation log-odds by minimizing log loss, then applied the fit to test predictions. The positive scale preserved the ranking and therefore AUROC.
+\item \textbf{Subgroup performance.} We broke down metrics by sex, 10-year age band, race and ethnicity, and care setting. In each category, we reported the lowest-AUROC group among those with at least 100 ECGs.
+\item \textbf{Sensitivity and flip rate.} We chose the highest validation cutoff that flagged at least 90\% of SHD cases. The Teacher, EchoNext-Mini, and each FP32 Student had separate cutoffs. Each reduced-precision Student reused its FP32 cutoff. The flip rate is the fraction of screening decisions that changed. We used probabilities before recalibration for both metrics.
+\item \textbf{Uncertainty and statistical tests.} We averaged Student metrics across seeds 42--47 and used 2,000 patient resamples with replacement, paired across models and seeds, to compute 95\% percentile intervals. We omitted standalone ECE intervals because bootstrapping tends to overestimate this measure. We used unadjusted two-sided p-values, exact sign tests across Student seeds, and Welch's t-tests for training comparisons on validation.
+\item \textbf{Efficiency and cost.} We measured latency per ECG, throughput, parameter count, bytes for weights and buffers at stored precision, and peak CPU and GPU inference memory. Cost per million ECGs was seconds per ECG $\times$ 1,000,000 $\times$ hourly price $\div$ 3,600. We used \$0.125/h for four CPU vCPUs and \$1.80/h for the GPU, assuming comparable cloud hardware performance.
+\end{itemize}
+
+\section{Experimental Results}
+
+\subsection{Setup}
+For evaluation, we ran all of the models on the same server with a NVIDIA RTX PRO 6000 GPU and 4 pinned threads of an AMD EPYC 9654 CPU. Each of the models were evaluated with both the GPU and the CPU only, except for the quantized student models on the ONNX runtime which were only evaluated on the CPU.
+
+The software for these models depends on Python $\geq$ 3.10, PyTorch $\geq$ 2.6, ONNX and the fairseq-signals open source project which contains a collection of deep learning models and library methods for ECG data processing.
+
+Each of the models were trained 6 separate times with different seeds and then combined to reduce variance in our results. The teacher model uses the average weight of the 6 seeds, while the student models are kept separate and the scoring is the mean over the 6 seeds.
+
+Scores are for the overall Structural Heart Disease (SHD) output, the prediction indicating if the ECG is associated with a moderate or greater heart disease. The validation set has 4,626 ECGs with 1,990 SHD cases and the test set has 5,442 ECGs with 2,318 SHD cases.
+
+\subsection{Before and After Comparison}
+To assess the models and optimizations, we evaluated based on accuracy, calibration, memory cost, latency and fairness.
+
+\subsubsection{Accuracy and Fairness}
+Accuracy was evaluated using the AUROC on both the validation and test sets (Fig.~\ref{fig:accuracy}). Each of the scores have a 95\% confidence interval using 2000 redraws from the patient data. The redraws were paired across models, so each model was scored on the same patients. In all of the accuracy evaluations, the optimized models perform better than the baseline EchoNext-Mini model.
+
+To confirm the models scored fairly across subgroups in the dataset, we use the age as an example. The age ranges of 80--89 and 90--99 were the worst scoring subgroups with at least 100 examples. The same improvements to AUROC apply to the worst scoring subgroups as the entire set, so fairness was preserved through the model optimizations.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{accuracy_fairness.png}
+\caption{SHD AUROC of each model on validation and test, for all ages and for the two lowest-scoring age groups. Dots are scores and lines are 95\% intervals. Stars compare each model with the FP32 Student on the same patients.}
+\label{fig:accuracy}
+\end{figure}
+
+\subsubsection{Calibration}
+Since the model output will be used for human decision making, the results need to be calibrated so predicted risks match reality, so about 30 of every 100 patients given a 30\% risk should have SHD. We evaluated calibration using Brier score and the average calibration error (Fig.~\ref{fig:calibration}). The calibration error was measured using the difference between predicted risk and the observed rate, over 10 bins with equal patient counts. Since calibration error is always positive, bootstrap resampling would bias upwards and add noise, so we did not include a confidence interval for it.
+
+The models were recalibrated by adding a scale and an offset on each output, fit on the validation set and applied to the test set. The scale was constrained to be positive so the ranking of the outputs would not change and thus the AUROC remains the same. After recalibrating, all student models reduced the calibration error by over 2 points.
+
+We assessed the effect of compressing the student model through quantization by evaluating the flip rate and sensitivity relative to the student FP32 model. The sensitivity was measured as the percentage of sick patients that were flagged by the model, reusing the validation cutoff to flag 90\% of patients, and the flip rate is the percentage of patients that were classified differently from the baseline student model. The student FP16 had marginal differences for both metrics, but the student INT8 model had significant differences, demonstrating the change in output from a higher compression rate.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{calibration.png}
+\caption{Calibration and screening decisions on the test set: calibration error, its change after recalibration, Brier score, the share of SHD patients flagged, and the share of screening results changed by compression.}
+\label{fig:calibration}
+\end{figure}
+
+\subsubsection{Latency and Cost}
+The latency for both the CPU and GPU were measured using the median of 3 sessions on batches of synthetic ECGs (Appendix~\ref{app:figs}, Fig.~\ref{fig:latency}). The benchmark was run using 300 warm-up calls, followed by 100 timed calls. However, the teacher model only used 20 calls for each for CPU benchmarking because the runtime was too slow. The ONNX models were run using the ONNX runtime rather than PyTorch, so they should be compared against each other.
+
+The cost is measured using the batch 1 times in the same row and published cloud prices of \$0.125 per hour for a 4 vCPU machine and \$1.80 per hour for the GPU (Appendix~\ref{app:figs}, Fig.~\ref{fig:cost}). They cover computation costs only and assume the rented machine runs as fast as ours. At batch 1 the GPU is cheaper only for the Teacher. Full batches change that: the ONNX FP32 Student costs \$0.0021 per million ECGs on the GPU at batch 256, against \$0.0057 on the CPU at batch 8.
+
+
+
+\subsection{Trade-offs}
+To choose the best model, we assess the tradeoff between accuracy against speed and cost (Appendix~\ref{app:figs}, Fig.~\ref{fig:tradeoffs}). In each of the charts in Fig.~\ref{fig:tradeoffs}, the circled point is the one that has the best score on one of the axes. The teacher model has the highest accuracy, but the student FP32 ONNX model has an accuracy that beats the baseline EchoNext-Mini model and has both higher speed and lower cost. Thus, it should be considered to be used since it balances the trade-offs well.
+
+
+\section{Discussion}
+
+\subsection{Interpretation}
+Throughout the course of our investigation, we implemented a variety of optimizations such as architectural compression and quantization to reduce size, knowledge distillation and recalibration to maintain accuracy, and runtime execution and data loading optimization to improve inference performance. Our optimizations were motivated by analyzing baseline profiling results and generating targeted fixes to validate or dispel our hypotheses.
+
+Addressing model size reduction through channel width proved to be largely successful. It provided 90\% size reduction while remaining within a 2 point margin to the larger teacher model. Additionally, we observed a 2.03 AUROC point improvement on the test set compared to the EchoNext-Mini model. We also attempted post-training quantization from FP32 to FP16 and INT8. Model size scaled linearly in half with bit depth, which was expected. Accuracy results showed negligible difference between FP32 and FP16 but suffered more at INT8. Furthermore, quantization raised inference latency in all versions compared to their FP32 counterpart. A larger increase in latency was observed with FP16, likely due to conversion overhead and lack of native FP16 vector math support in our tested AMD EPYC 9654 CPU. These results illuminated our understanding of the model's predictive power. It also provided evidence that EchoNext-Mini contained more capacity than required. The additional channel width capacity likely led to overfitting on the original training set, leading to poorer validation and test set performance compared to our student model.
+
+We employed knowledge distillation from the larger teacher model to mitigate the potential loss of representational capacity associated with architectural compression. Compared to the labels-only counterpart, student distillation training with at least some teacher involvement lead to 0.69 validation AUROC point improvement. Since the teacher was trained on a larger and more diverse dataset of over 1.5M ECGs, it remained an important instrument to prevent excessive overfitting on the limited single-institution ${\sim}$83K EchoNext-Mini dataset. AUROC alone does not indicate real world performance, so we applied recalibration, which improved calibration error significantly. Other tests for correctness, especially in underrepresented age groups, confirmed this trend. After quantization, INT8 demonstrated the largest increase in answers changed by compression, indicating degraded real-world performance. This result underscored the model's intuitive predictive performance and merit in clinical settings.
+
+Finally, we implemented a number of successful optimizations to target supposed bottlenecks in data loading and kernel and operator launch overhead discovered in profiling. Pre-indexing on metadata and teacher predictions, multiple persistent data loading workers, and pinned host memory and non-blocking transfers increased training throughput by 55.2\% with four DataLoader workers. Fixed execution overheads and reduced hardware utilization were optimized for by testing various execution runtimes changes such as operator folding, PyTorch compile, and ONNX runtime. All implemented runtime fixes showed inference speedups ranging from $1.3\times$ to $2.8\times$. These results provided substantial evidence to support our original hypothesis that kernel launch, operator dispatch overhead, and data loading were key bottlenecks and that our fixes were consistent with our initial profiling results.
+
+\subsection{Limitations}
+A significant limitation in this project was our dataset, which contained ECG samples only from the Columbia University Irving Medical Center (CUIMC). As a result, generalizability is limited to only this patient population, due to differences in patient demographics, disease prevalence, and ECG acquisition equipment. However, this limitation was somewhat mitigated through the teacher model, which was trained on ${\sim}$1.5M ECGs from multiple institutions and datasets. The model is also limited by retrospection as past performance cannot guarantee future reliability.
+
+Also related to the dataset, statistical power is limited for subgroup comparisons with limited patient numbers such as the 90 to 99 age group, which only accounted for 164 patients in the test set. Furthermore, predictive performance in the real world may be different due to our focus on SHD AUROC, which does not account for degradation within individual echocardiographic findings. Consequently, the observed preservation of aggregate AUROC is insufficient to establish equivalent performance across all patient populations and clinical conditions.
+
+Reliance on the validation dataset was another limitation. This dataset was used for hyperparameter tuning, checkpoint selection, classification threshold determination, and recalibration, which likely led to overfitting on the validation set performance when comparing to EchoNext-Mini. However, we mitigated this by also evaluating on the held out test set after finalizing all model configurations.
+
+The final limitation was our performing our optimizations, profiling, tuning, and testing on non-target hardware. The purpose of shrinking the model was to improve availability of the model on resource-constrained edge devices that can be deployed en masse to underserved clinics as a quick and reliable diagnosis tool. Differences in hardware optimizations and model implementation both contribute to different performance bottlenecks between the hardware we tested on versus embedded devices.
+
+\subsection{Future Work}
+In the future, we hope to be able to close the gap between high-end GPU and CPU implementation performance of this model and instead test directly on embedded devices. In our optimistic use case, a device with approximately 420~KB of RAM would be able to hold the entire FP32 student model. We would then be able to focus on hardware-specific execution optimizations through kernel-level profiling to address bandwidth, hardware utilization, and execution overhead.
+
+This approach would also allow us to further explore additional student architectures. Channel width reduction poses a viable path for further model size reduction along with structured pruning and variations in network depth. We would also like to approach quantization-aware training to further mitigate the degradation in calibration and classification agreement observed with post-training INT8 quantization.
+
+Finally, we would like to quantify the effectiveness of the model in real-world clinical applications to help establish the generalizability of the compressed models. Future evaluations would focus more concretely on predictive performance within subgroups across relevant clinical factors and individual echocardiographic findings. These evaluations would provide stronger evidence of whether computational improvements can be achieved while preserving clinical utility.
+
+\section{Conclusion}
+We shrank a heart disease screening model from 90.4 million parameters to about 104,000 and lost 1.8 AUROC points on the test set. That is inside our 2 point goal, but the 95\% interval runs from 1.3 to 2.2, so the true loss could be slightly over it. The student still beat EchoNext-Mini by 2.0 points and ran 135 times faster than the teacher on a CPU, or 665 times faster in ONNX Runtime. The 8-bit version cut the size from 0.42~MB to 0.11~MB, but it took 0.52~ms per ECG instead of 0.32~ms and changed 3.3\% of screening results, so we would use the 32-bit ONNX version. The next step is to test it on patients from other hospitals and on the small devices it is meant for.
+
+\appendices
+
+\section{AI Use Disclosure}
+\label{app:ai}
+\emph{[Which AI tools we used, for what, and how we checked their output.]}
+
+\section{Tables}
+\label{app:tables}
+
+\begin{table*}[!t]
+\renewcommand{\arraystretch}{1.15}
+\caption{Student Model Architecture Versus EchoNext-Mini Architecture and Layer Output Shapes. The Changed Layer (Conv1D) Is in Bold.}
+\label{tab:arch}
+\centering
+\begin{tabular}{l l c c}
+\hline
+\textbf{Layer} & \textbf{Configuration} & \textbf{EchoNext-Mini output} & \textbf{Student output}\\
+\hline
+ECG input & 12 leads, 2,500 samples & $12 \times 2500$ & $12 \times 2500$\\
+\textbf{Conv1D} & \textbf{Kernel 15, stride 2, padding 7} & $\mathbf{16 \times 1250}$ & $\mathbf{5 \times 1250}$\\
+BatchNorm1D & Batch normalization & $16 \times 1250$ & $5 \times 1250$\\
+ReLU & Activation & $16 \times 1250$ & $5 \times 1250$\\
+MaxPool1D & Kernel 3, stride 2, padding 1 & $16 \times 625$ & $5 \times 625$\\
+Residual Stage 1 & 3 residual blocks & $16 \times 625$ & $5 \times 625$\\
+Residual Stage 2 & 4 residual blocks & $32 \times 313$ & $10 \times 313$\\
+Residual Stage 3 & 6 residual blocks & $64 \times 157$ & $20 \times 157$\\
+Residual Stage 4 & 3 residual blocks & $128 \times 79$ & $40 \times 79$\\
+Adaptive Average Pooling & Output length 1 & 128 & 40\\
+Adaptive Max Pooling & Output length 1 & 128 & 40\\
+Concatenation & Combine pooling outputs & 256 & 80\\
+Dropout & $p = 0.5$ & 256 & 80\\
+Tabular feature fusion & Append 7 features & 263 & 87\\
+Fully connected & Linear classification layer & 12 & 12\\
+Sigmoid & Independent probabilities at inference & 12 & 12\\
+\hline
+Total parameters & & 1,046,080 & 104,436\\
+\hline
+\end{tabular}
+\end{table*}
+
+\section{Figures}
+\label{app:figs}
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.8\textwidth]{latency.png}
+\caption{Weight size and latency per ECG for each model on four threads of an EPYC 9654 CPU and on an RTX PRO 6000 GPU, one ECG at a time and in full batches. Axes use a log scale.}
+\label{fig:latency}
+\end{figure*}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{cost.png}
+\caption{Estimated compute cost in USD of processing one million ECGs one at a time on the CPU and the GPU.}
+\label{fig:cost}
+\end{figure}
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.8\textwidth]{tradeoffs.png}
+\caption{Validation trade-offs between SHD AUROC, calibration error, and worst-group AUROC on one side and throughput and compute cost on the other (batch 1, four CPU threads, Student seed 42). Outlined points lie on the Pareto frontier.}
+\label{fig:tradeoffs}
+\end{figure*}
+
+\section{Equations}
+\label{app:eq}
+
+Soft (teacher) loss:
+\begin{equation}
+\mathcal{L}_{\mathrm{soft}}=\frac{T^2}{12B}\sum_{i=1}^{B}\sum_{j=1}^{12}
+\mathrm{BCE}\left(\sigma(s_{ij}/T),\sigma(t_{ij}/T)\right).
+\label{eq:soft}
+\end{equation}
+
+Hard (labels) loss:
+\begin{equation}
+\mathcal{L}_{\mathrm{hard}}=\frac{1}{\max(1,|\Omega|)}
+\sum_{(i,j)\in\Omega}\mathrm{BCE}\left(\sigma(s_{ij}),y_{ij}\right).
+\label{eq:hard}
+\end{equation}
+
+Student loss, weighted sum:
+\begin{equation}
+\mathcal{L}=\alpha\mathcal{L}_{\mathrm{hard}}+(1-\alpha)\mathcal{L}_{\mathrm{soft}}.
+\label{eq:student}
+\end{equation}
+
+For (\ref{eq:soft})--(\ref{eq:student}), let $s_{ij}$ and $t_{ij}$ be student and teacher logits for ECG $i$ and output $j$, $B$ the batch size, $\sigma$ the sigmoid function, and $\Omega$ the set of observed labels $y_{ij}$. BCE takes the predicted probability first and target second.
+
+\begin{thebibliography}{16}
+
+\bibitem{r1}
+T.~J. Poterucha \emph{et al.}, ``Detecting structural heart disease from electrocardiograms using AI,'' \emph{Nature}, vol.~644, pp.~221--230, 2025, doi: 10.1038/s41586-025-09227-0.
+
+\bibitem{r2}
+J.~W. Hughes \emph{et al.}, ``EchoNext-Mini: A dataset and baseline AI model for detecting structural heart disease from electrocardiograms,'' \emph{NEJM AI}, Apr. 2026, doi: 10.1056/AIdbp2500516.
+
+\bibitem{r3}
+P.~Elias and J.~Finer, ``EchoNext: A dataset for detecting echocardiogram-confirmed structural heart disease from ECGs,'' version 1.1.1, PhysioNet, 2026, doi: 10.13026/7cfw-d091.
+
+\bibitem{r4}
+P.~Elias and A.~Perotte, ``IntroECG: A full-process library for deep learning on 12-lead electrocardiograms,'' GitHub. [Online]. Available: \url{https://github.com/PierreElias/IntroECG}
+
+\bibitem{r5}
+NewYork-Presbyterian, ``AI model EchoNext receives FDA clearance to aid early detection of structural heart disease,'' Jul. 17, 2026. [Online]. Available: \url{https://www.nyp.org}
+
+\bibitem{r6}
+Montreal Heart Institute, ``Harnessing ECG artificial intelligence for rapid treatment and accurate identification of structural heart disease (HEART-AI),'' ClinicalTrials.gov, NCT06462989. [Online]. Available: \url{https://clinicaltrials.gov/study/NCT06462989}
+
+\bibitem{r7}
+E.~Otabor \emph{et al.}, ``Transportability of an artificial intelligence electrocardiography model for structural heart disease: External validation and recalibration of EchoNext-Mini in MIMIC-IV,'' \emph{Eur. Heart J. Digit. Health}, vol.~7, no.~8, 2026, doi: 10.1093/ehjdh/ztag147.
+
+\bibitem{r8}
+D.~N. Do \emph{et al.}, ``Domain-adapted fine-tuning of ECG foundation models for multi-label structural heart disease screening,'' arXiv:2604.23385, 2026.
+
+\bibitem{r9}
+J.~Millar, A.~S. Thangarajan, S.~Chatterjee, and H.~Haddadi, ``Towards real-time ECG and EMG modeling on $\mu$NPUs,'' arXiv:2604.18067, 2026.
+
+\bibitem{r10}
+S.~Gaurhar, T.~Shinde, and A.~K. Tiwari, ``Resource-efficient ECG foundation networks via layer-wise adaptive compression,'' in \emph{NeurIPS 2025 Workshop on Foundation Models for the Brain and Body}, 2025. [Online]. Available: \url{https://neurips.cc/virtual/2025/132701}
+
+\bibitem{r11}
+D.~Misra, M.~Chaudhary, A.~Goyal, B.~Runwal, and P.-Y. Chen, ``Uncovering the hidden cost of model compression,'' arXiv:2308.14969.
+
+\bibitem{r12}
+D.~Kaur, J.~W. Hughes \emph{et al.}, ``Race, sex, and age disparities in the performance of ECG deep learning models predicting heart failure,'' \emph{Circ. Heart Fail.}, vol.~17, no.~1, Art. no. e010879, 2024, doi: 10.1161/CIRCHEARTFAILURE.123.010879.
+
+\bibitem{r13}
+Qualcomm, ``Frequently asked questions,'' Qualcomm AI Hub documentation. [Online]. Available: \url{https://workbench.aihub.qualcomm.com/docs/hub/faq.html}
+
+\bibitem{r14}
+K.~McKeen \emph{et al.}, ``ECG-FM: An open electrocardiogram foundation model,'' \emph{JAMIA Open}, vol.~8, no.~5, 2025, doi: 10.1093/jamiaopen/ooaf122.
+
+\bibitem{r15}
+J.~Li \emph{et al.}, ``An electrocardiogram foundation model built on over 10 million recordings with external evaluation across multiple domains,'' arXiv:2410.04133.
+
+\bibitem{r16}
+S.~Hooker, N.~Moorosi, G.~Clark, S.~Bengio, and E.~Denton, ``Characterising bias in compressed models,'' arXiv:2010.03058, 2020.
+
+\end{thebibliography}
+
+\end{document}
