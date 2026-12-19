@@ -37,7 +37,7 @@ ordinary CPU, and check that it stays accurate, calibrated, and fair.
 | Item | Link |
 | --- | --- |
 | GitHub repository | https://github.com/andykimdev/compress_ECG |
-| Experiment-tracking dashboard | [W&B report](https://forge.coreweave.com/wandb/kk3851-columbia-university/compress-ecg/reports/Baseline-vs-optimized-Teacher-EchoNext-Mini-and-the-final-Student--VmlldzoxODQ1ODkzMw) (members only), static export in [`results/dashboard/`](results/dashboard) |
+| Experiment-tracking dashboard | [W&B report](https://forge.coreweave.com/wandb/kk3851-columbia-university/compress-ecg/reports/--VmlldzoxODQ1ODkzMw) (members only), static export in [`results/dashboard/`](results/dashboard) |
 | Final report | [`deliverables/Team[ID]_HPML_Final_Report.pdf`](deliverables/) |
 | Final presentation | [`deliverables/Team[ID]_HPML_Final_Presentation.pptx`](deliverables/) |
 
@@ -295,7 +295,7 @@ who signed the data use agreement.
 
 ## 7. Experiment Tracking
 
-- **Dashboard:** [Baseline vs optimized report](https://forge.coreweave.com/wandb/kk3851-columbia-university/compress-ecg/reports/Baseline-vs-optimized-Teacher-EchoNext-Mini-and-the-final-Student--VmlldzoxODQ1ODkzMw)
+- **Dashboard:** [Baseline vs optimized report](https://forge.coreweave.com/wandb/kk3851-columbia-university/compress-ecg/reports/--VmlldzoxODQ1ODkzMw)
 - **Platform:** Weights & Biases. Columbia's organization does not allow public projects, so the
   project `kk3851-columbia-university/compress-ecg` opens only for invited members.
 - **Run tags:** Baseline runs are tagged `baseline`: the final Teacher (the 6-run weight average), its
