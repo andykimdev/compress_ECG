@@ -37,9 +37,9 @@ ordinary CPU, and check that it stays accurate, calibrated, and fair.
 | Item | Link |
 | --- | --- |
 | GitHub repository | https://github.com/andykimdev/compress_ECG |
-| Experiment-tracking dashboard | [Link to add, see Section 7] |
-| Final report | [`deliverables/`](deliverables/) |
-| Final presentation | [`deliverables/`](deliverables/) |
+| Experiment-tracking dashboard (public) | [Link to add, see Section 7] |
+| Final report | [`deliverables/Team[ID]_HPML_Final_Report.pdf`](deliverables/) |
+| Final presentation | [`deliverables/Team[ID]_HPML_Final_Presentation.pptx`](deliverables/) |
 
 The report and presentation in `deliverables/` are the same files uploaded to CourseWorks.
 
@@ -86,11 +86,11 @@ groups.
   [`summary.csv`](results/profiling/traces/gpu/summary.csv), and the whole times from the same run
   [without the profiler](results/profiling/traces/gpu/untraced_times.csv).
 
-Expected effects are the targets in our plan, or follow from the sizes. Where we set none in
+Predicted effects are the targets in our plan, or follow from the sizes. Where we set none in
 advance, the table says so. We chose these optimizations in the plan and took the CPU traces at the
 end, so the first column explains each one with the profile in hand.
 
-| Hypothesis | Optimization | Expected effect | Measured effect |
+| Hypothesis | Optimization | Predicted effect | Measured effect |
 | --- | --- | --- | --- |
 | Most Teacher time is matrix multiplication, so a small convolutional model avoids it | Distill the Teacher into a 0.10M parameter Student | AUROC within about 2 points | CPU 135 times faster, GPU 3.0 times faster at batch 1. AUROC 1.78 points lower (2.22 to 1.33) |
 | Small calls cost more than the math at batch 1, so a runtime with less work per call should help | Run the Student in ONNX Runtime | Faster, no target set | Against PyTorch at batch 1, 4.9 times faster on CPU and 2.9 times on GPU |
@@ -110,7 +110,7 @@ and on an Apple M2 laptop, with a [profile of each](results/deployment/t08/analy
 The baseline is the Teacher. The optimized model is the final Student in ONNX Runtime FP32, the
 fastest version we measured for one ECG at a time on both devices. Speed is the median of 3 sessions, and accuracy is the mean of 6 seeds.
 
-| Metric | Baseline | Optimized | Change | Source |
+| Metric | Baseline | Optimized | Change | Source (run or file) |
 | --- | --- | --- | --- | --- |
 | Test AUROC | 85.78 | 84.00 | -1.78 (-2.22 to -1.33) | [comparisons.csv](results/significance/test/comparisons.csv) |
 | Test calibration error, recalibrated | 1.14 | 1.04 | -0.10, not tested | [summary.csv](results/audit/test/summary.csv) |
@@ -301,7 +301,8 @@ who signed the data use agreement.
 - **Run tags:** [To add: `baseline` and `optimized`]
 - **Report or saved view:** [To add]
 
-Until the dashboard link is ready, each run's settings, curves, speed, and GPU memory are in
+Because the project cannot be made public, a static export of the dashboard goes in
+`results/dashboard/` [to add]. Until then, each run's settings, curves, speed, and GPU memory are in
 [`results/student/`](results/student), and every Teacher run is in
 [`results/teacher/runs.csv`](results/teacher/runs.csv).
 
@@ -323,15 +324,14 @@ every choice was frozen. Our target was an AUROC within about 2 points of the Te
 - **Distillation:** The Student is 135 times faster on the CPU because it does not have the matrix
   multiplications that take 78.9% of the Teacher's time. It also scores 2.03 points above
   EchoNext-Mini, which has 10 times its parameters. Copying the Teacher added 0.69 points over
-  training the same Student on labels alone (p = 0.003, on Validation).
-- **Distillation on the GPU:** The gain is only 3.0 times at batch 1, because the GPU sits idle for most
-  of the Student's time. At batch 256 each launch does 256 times the work, and the gain is 170 times.
+  training the same Student on labels alone (p = 0.003, on Validation). On the GPU the gain is only
+  3.0 times at batch 1, because the GPU sits idle for most of the Student's time. At batch 256 each
+  launch does 256 times the work, and the gain is 170 times.
 - **ONNX Runtime:** This gives the same predictions 4.9 times faster on the CPU at batch 1 and 3.4 times
   at batch 8. On the GPU it is 2.9 times faster at batch 1 and 1.8 times at batch 256. Both gains are
   larger at batch 1, where the profiles show the least time in the math itself.
-- **torch.compile on the CPU:** It is 1.6 times faster than regular PyTorch at batch 1, and ONNX Runtime
-  beats it at every batch size we tried.
-- **torch.compile on the GPU:** It is 2.2 times faster than regular PyTorch at batch 1, behind ONNX
+- **torch.compile:** On the CPU it is 1.6 times faster than regular PyTorch at batch 1, and ONNX Runtime
+  beats it at every batch size we tried. On the GPU it is 2.2 times faster at batch 1, behind ONNX
   Runtime at 2.8 times. At batch 256 it is the fastest, at 2.1 times against 1.8 for ONNX Runtime.
 - **What did not work, FP16 on CPU:** It is 4.7 times slower than FP32 at batch 1. The EPYC 9654 has no
   instructions for 16-bit arithmetic in this format.
@@ -352,8 +352,18 @@ every choice was frozen. Our target was an AUROC within about 2 points of the Te
 
 ## 9. AI Use Disclosure
 
-[To complete by the team: list each tool, what it was used for, the files affected, and how the result
-was checked.]
+**Did your team use any AI tool in this project?** [To complete by the team: tick one box and fill in
+one table row per tool.]
+
+- [ ] No, we did not use any AI tool.
+- [ ] Yes, as described below.
+
+| Tool | What we used it for | Files or sections affected | How we checked the result |
+| --- | --- | --- | --- |
+| [Tool] | [Use] | [Files or sections] | [Check] |
+
+By submitting, the team confirms that the analysis, interpretations, and conclusions are our own and
+that all AI assistance is disclosed above.
 
 ---
 
