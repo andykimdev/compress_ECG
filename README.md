@@ -18,11 +18,11 @@ ordinary CPU, and check that it stays accurate, calibrated, and fair.
 
 - **Team ID:** 42
 - **Members:**
-  - Andy Kim ([UNI], GitHub: [@andykimdev](https://github.com/andykimdev)): Teacher model, final scoring, and significance tests
-  - Jason P'ng ([UNI], GitHub: [@jpngfile](https://github.com/jpngfile)): audit of accuracy, calibration, and patient groups
-  - Robert Stott ([UNI], GitHub: [@2D-Cone](https://github.com/2D-Cone)): FP16 and INT8 quantization, and the CPU benchmark
-  - Sanjay Kumar ([UNI], GitHub: [@sanjito31](https://github.com/sanjito31)): Student training, distillation, and recalibration
-  - Shaurya Dugar ([UNI], GitHub: [@shauryaDugar](https://github.com/shauryaDugar)): data loading, baselines, and inference profiling
+  - Andy Kim (kk3851, GitHub: [@andykimdev](https://github.com/andykimdev)): Teacher model, final scoring, and significance tests
+  - Jason P'ng (jp4361, GitHub: [@jpngfile](https://github.com/jpngfile)): audit of accuracy, calibration, and patient groups
+  - Robert Stott (rs4639, GitHub: [@2D-Cone](https://github.com/2D-Cone)): FP16 and INT8 quantization, and the CPU benchmark
+  - Sanjay Kumar (svk2121, GitHub: [@sanjito31](https://github.com/sanjito31)): Student training, distillation, and recalibration
+  - Shaurya Dugar (sd4127, GitHub: [@shauryaDugar](https://github.com/shauryaDugar)): data loading, baselines, and inference profiling
 
 ### Contribution Statements
 
