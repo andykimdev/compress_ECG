@@ -16,7 +16,7 @@ ordinary CPU, and check that it stays accurate, calibrated, and fair.
 
 ## Team Information
 
-- **Team ID:** [Team ID]
+- **Team ID:** 42
 - **Members:**
   - Andy Kim ([UNI], GitHub: [@andykimdev](https://github.com/andykimdev)): Teacher model, final scoring, and significance tests
   - Jason P'ng ([UNI], GitHub: [@jpngfile](https://github.com/jpngfile)): audit of accuracy, calibration, and patient groups
@@ -38,8 +38,8 @@ ordinary CPU, and check that it stays accurate, calibrated, and fair.
 | --- | --- |
 | GitHub repository | https://github.com/andykimdev/compress_ECG |
 | Experiment-tracking dashboard | [W&B report](https://forge.coreweave.com/wandb/kk3851-columbia-university/compress-ecg/reports/--VmlldzoxODQ1ODkzMw) (members only), static export in [`results/dashboard/`](results/dashboard) |
-| Final report | [`deliverables/Team[ID]_HPML_Final_Report.pdf`](deliverables/) |
-| Final presentation | [`deliverables/Team[ID]_HPML_Final_Presentation.pptx`](deliverables/) |
+| Final report | [`deliverables/Team42_HPML_Final_Report.pdf`](deliverables/) |
+| Final presentation | [`deliverables/Team42_HPML_Final_Presentation.pptx`](deliverables/) |
 
 The report and presentation in `deliverables/` are the same files uploaded to CourseWorks.
 
@@ -357,15 +357,20 @@ every choice was frozen. Our target was an AUROC within about 2 points of the Te
 
 ## 9. AI Use Disclosure
 
-**Did your team use any AI tool in this project?** [To complete by the team: tick one box and fill in
-one table row per tool.]
+**Did your team use any AI tool in this project?**
 
 - [ ] No, we did not use any AI tool.
-- [ ] Yes, as described below.
+- [x] Yes, as described below.
+
+We used Claude and ChatGPT to help us code and debug, figure out how to connect the results with
+Perfetto, and write the HTML structure for the Demo. We tracked the experiments with W&B and
+interpreted the results ourselves.
 
 | Tool | What we used it for | Files or sections affected | How we checked the result |
 | --- | --- | --- | --- |
-| [Tool] | [Use] | [Files or sections] | [Check] |
+| Claude, ChatGPT | Coding and debugging | `src/`, `scripts/` | We tracked the experiments with W&B and interpreted the results ourselves |
+| Claude, ChatGPT | Connecting the results with Perfetto traces | `results/profiling/traces/` | We tracked the experiments with W&B and interpreted the results ourselves |
+| Claude, ChatGPT | HTML structure for the Demo | `demo/index.html` | We tracked the experiments with W&B and interpreted the results ourselves |
 
 By submitting, the team confirms that the analysis, interpretations, and conclusions are our own and
 that all AI assistance is disclosed above.

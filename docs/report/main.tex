@@ -155,7 +155,7 @@ The cost is measured using the batch 1 times in the same row and published cloud
 
 
 \subsection{Trade-offs}
-To choose the best model, we assess the tradeoff between accuracy against speed and cost (Appendix~\ref{app:figs}, Fig.~\ref{fig:tradeoffs}). In each of the charts in Fig.~\ref{fig:tradeoffs}, the circled point is the one that has the best score on one of the axes. The teacher model has the highest accuracy, but the student FP32 ONNX model has an accuracy that beats the baseline EchoNext-Mini model and has both higher speed and lower cost. Thus, it should be considered to be used since it balances the trade-offs well.
+To choose the best model, we assess the tradeoff between accuracy against speed and cost (Appendix~\ref{app:figs}, Fig.~\ref{fig:tradeoffs}). In each of the charts in Fig.~\ref{fig:tradeoffs}, a circled point is one that no other point beats on both axes. The teacher model has the highest accuracy, but the student FP32 ONNX model has an accuracy that beats the baseline EchoNext-Mini model and has both higher speed and lower cost. Thus, it should be considered to be used since it balances the trade-offs well.
 
 
 \section{Discussion}
@@ -192,7 +192,29 @@ We shrank a heart disease screening model from 90.4 million parameters to about 
 
 \section{AI Use Disclosure}
 \label{app:ai}
-\emph{[Which AI tools we used, for what, and how we checked their output.]}
+We used Claude and ChatGPT to help us code and debug, figure out how to connect the results with Perfetto, and write the HTML structure for the Demo. We tracked the experiments with W\&B and interpreted the results ourselves.
+
+\begin{table}[!h]
+\renewcommand{\arraystretch}{1.15}
+\caption{AI Use}
+\label{tab:ai}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.17\columnwidth}|>{\raggedright\arraybackslash}p{0.23\columnwidth}|>{\raggedright\arraybackslash}p{0.25\columnwidth}|>{\raggedright\arraybackslash}p{0.24\columnwidth}|}
+\hline
+\textbf{Tool} & \textbf{What we used it for} & \textbf{Files or sections} & \textbf{How we checked the result} \\
+\hline
+Claude, ChatGPT & Coding and debugging & \texttt{src/}, \texttt{scripts/} & We tracked the experiments with W\&B and interpreted the results ourselves \\
+\hline
+Claude, ChatGPT & Connecting the results with Perfetto traces & \texttt{results/profiling/ traces/} & We tracked the experiments with W\&B and interpreted the results ourselves \\
+\hline
+Claude, ChatGPT & HTML structure for the Demo & \texttt{demo/index.html} & We tracked the experiments with W\&B and interpreted the results ourselves \\
+\hline
+\end{tabular}
+\end{table}
+
+By submitting, the team confirms that the analysis, interpretations, and conclusions are our own and that all AI assistance is disclosed above.
 
 \section{Tables}
 \label{app:tables}
