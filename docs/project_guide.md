@@ -286,8 +286,8 @@ your role's stand-in in that test with the real call.
   [Student results](../results/student/README.md) give the spread and the training speed.
 - **Done:** On the final Student, FP16 keeps 83.17 and INT8 post-training scores 83.05, with the
   INT8 file at about half the FP32 size.
-- **Next:** The tasks in [LIVE_TODO.md](../LIVE_TODO.md), with all computation due Dec 13: the
-  subgroup and calibration audit, unified speed numbers, and the demo.
+- **Done:** The remaining tasks, with all computation due Dec 13: the subgroup and calibration
+  audit, unified speed numbers, and the demo.
 - **Done:** Every final model was scored on Test once, on Dec 13, after every choice was frozen.
   The [final audit](../results/audit/README.md) gives accuracy, calibration, and fairness on
   Validation and Test.
