@@ -298,7 +298,9 @@ who signed the data use agreement.
 - **Dashboard:** [Link to add]
 - **Platform:** Weights & Biases. Columbia's organization does not allow public projects, so the
   project `kk3851-columbia-university/compress-ecg` opens only for invited members.
-- **Run tags:** [To add: `baseline` and `optimized`]
+- **Run tags:** Baseline runs are tagged `baseline`: the final Teacher (the 6-run weight average), its
+  evaluation, and EchoNext-Mini's evaluation. Optimized runs are tagged `optimized`: the 6 final Student
+  training runs (`student_hlw0.25_s42` to `_s47`) and the INT8 evaluation.
 - **Report or saved view:** [To add]
 
 Because the project cannot be made public, a static export of the dashboard goes in
