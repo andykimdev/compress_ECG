@@ -37,7 +37,7 @@ ordinary CPU, and check that it stays accurate, calibrated, and fair.
 | Item | Link |
 | --- | --- |
 | GitHub repository | https://github.com/andykimdev/compress_ECG |
-| Experiment-tracking dashboard (public) | [Link to add, see Section 7] |
+| Experiment-tracking dashboard | [W&B report](https://forge.coreweave.com/wandb/kk3851-columbia-university/compress-ecg/reports/Baseline-vs-optimized-Teacher-EchoNext-Mini-and-the-final-Student--VmlldzoxODQ1ODkzMw) (members only), static export in [`results/dashboard/`](results/dashboard) |
 | Final report | [`deliverables/Team[ID]_HPML_Final_Report.pdf`](deliverables/) |
 | Final presentation | [`deliverables/Team[ID]_HPML_Final_Presentation.pptx`](deliverables/) |
 
@@ -295,16 +295,19 @@ who signed the data use agreement.
 
 ## 7. Experiment Tracking
 
-- **Dashboard:** [Link to add]
+- **Dashboard:** [Baseline vs optimized report](https://forge.coreweave.com/wandb/kk3851-columbia-university/compress-ecg/reports/Baseline-vs-optimized-Teacher-EchoNext-Mini-and-the-final-Student--VmlldzoxODQ1ODkzMw)
 - **Platform:** Weights & Biases. Columbia's organization does not allow public projects, so the
   project `kk3851-columbia-university/compress-ecg` opens only for invited members.
 - **Run tags:** Baseline runs are tagged `baseline`: the final Teacher (the 6-run weight average), its
   evaluation, and EchoNext-Mini's evaluation. Optimized runs are tagged `optimized`: the 6 final Student
   training runs (`student_hlw0.25_s42` to `_s47`) and the INT8 evaluation.
-- **Report or saved view:** [To add]
+- **Report or saved view:** The report above filters to the two tags and shows the Student's
+  validation AUROC and loss per epoch, GPU utilization and memory, validation SHD AUROC for both tags,
+  and a side by side comparison of every run's settings.
 
-Because the project cannot be made public, a static export of the dashboard goes in
-`results/dashboard/` [to add]. Until then, each run's settings, curves, speed, and GPU memory are in
+Because the project cannot be made public, a static export of the report is in
+[`results/dashboard/`](results/dashboard): screenshots of every chart and the tagged runs' summary
+values. Each Student run's settings, curves, speed, and GPU memory are also in
 [`results/student/`](results/student), and every Teacher run is in
 [`results/teacher/runs.csv`](results/teacher/runs.csv).
 

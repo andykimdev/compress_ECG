@@ -1,0 +1,11 @@
+run_id,name,tags,user,val_shd_auroc,best_val_shd_auroc,val_mean_auroc,parameters,checkpoint_bytes,train_seconds,peak_gpu_memory_bytes
+int8s426,eval_student_int8_ptq_hlw025,int8|optimized|ptq|six-seed|student,rs4639,,,,,,,
+az3u1gyy,student_hlw0.25_s47,optimized|student,sanjito31,,0.83134,0.80911,104440,494760,50.952,63641000
+xw0t2ggi,student_hlw0.25_s46,optimized|student,sanjito31,,0.83148,0.80928,104440,494760,51.354,63641000
+yez3j5bp,student_hlw0.25_s45,optimized|student,sanjito31,,0.83336,0.80745,104440,494760,49.591,63641000
+nqmny2ct,student_hlw0.25_s44,optimized|student,sanjito31,,0.82923,0.80442,104440,494760,52.064,63641000
+3mwl7ne4,student_hlw0.25_s43,optimized|student,sanjito31,,0.8309,0.80654,104440,494760,50.327,63641000
+fu07gnqw,student_hlw0.25_s42,optimized|student,sanjito31,,0.83388,0.81342,104440,494760,50.288,63641000
+as3i7awv,eval_teacher,baseline|evaluation,kk3851,0.8515,,0.83621,,,,
+kucgjlhe,eval_echonext_mini,baseline|evaluation,kk3851,0.81477,,0.79208,,,,
+8t67py0m,soup6_lr1e-05_hlr0.0001_do0.5_tab_ema0.999_ev4_byshd,baseline|teacher|weight-average,kk3851,0.8515,0.8515,0.8362,,,,
