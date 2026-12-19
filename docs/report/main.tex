@@ -1,11 +1,13 @@
 \documentclass[conference]{IEEEtran}
 
+\usepackage[T1]{fontenc}
 \usepackage{cite}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage[hyphens]{url}
 \def\UrlBreaks{\do\/\do-}
 \usepackage{array}
+\usepackage{capt-of}
 
 \graphicspath{{figures/}}
 
@@ -205,25 +207,25 @@ We used Claude and ChatGPT to help us code and debug, figure out how to connect 
 \hline
 \textbf{Tool} & \textbf{What we used it for} & \textbf{Files or sections} & \textbf{How we checked the result} \\
 \hline
-Claude, ChatGPT & Coding and debugging & \texttt{src/}, \texttt{scripts/} & We tracked the experiments with W\&B and interpreted the results ourselves \\
+Claude, ChatGPT & Coding and debugging & \url{src/}, \url{scripts/} & We tracked the experiments with W\&B and interpreted the results ourselves \\
 \hline
-Claude, ChatGPT & Connecting the results with Perfetto traces & \texttt{results/profiling/ traces/} & We tracked the experiments with W\&B and interpreted the results ourselves \\
+Claude, ChatGPT & Connecting the results with Perfetto traces & \url{results/profiling/traces/} & We tracked the experiments with W\&B and interpreted the results ourselves \\
 \hline
-Claude, ChatGPT & HTML structure for the Demo & \texttt{demo/index.html} & We tracked the experiments with W\&B and interpreted the results ourselves \\
+Claude, ChatGPT & HTML structure for the Demo & \url{demo/index.html} & We tracked the experiments with W\&B and interpreted the results ourselves \\
 \hline
 \end{tabular}
 \end{table}
 
 By submitting, the team confirms that the analysis, interpretations, and conclusions are our own and that all AI assistance is disclosed above.
 
+\twocolumn[{%
 \section{Tables}
 \label{app:tables}
-
-\begin{table*}[!t]
+\begin{center}
 \renewcommand{\arraystretch}{1.15}
-\caption{Student Model Architecture Versus EchoNext-Mini Architecture and Layer Output Shapes. The Changed Layer (Conv1D) Is in Bold.}
+\captionof{table}{Student Model Architecture Versus EchoNext-Mini Architecture and Layer Output Shapes. The Changed Layer (Conv1D) Is in Bold.}
 \label{tab:arch}
-\centering
+\vspace{4pt}
 \begin{tabular}{l l c c}
 \hline
 \textbf{Layer} & \textbf{Configuration} & \textbf{EchoNext-Mini output} & \textbf{Student output}\\
@@ -248,28 +250,30 @@ Sigmoid & Independent probabilities at inference & 12 & 12\\
 Total parameters & & 1,046,080 & 104,436\\
 \hline
 \end{tabular}
-\end{table*}
+\end{center}
+}]
 
+\twocolumn[{%
 \section{Figures}
 \label{app:figs}
-\begin{figure*}[t]
-\centering
-\includegraphics[width=0.8\textwidth]{latency.png}
-\caption{Weight size and latency per ECG for each model on four threads of an EPYC 9654 CPU and on an RTX PRO 6000 GPU, one ECG at a time and in full batches. Axes use a log scale.}
+\begin{center}
+\includegraphics[width=0.78\textwidth]{latency.png}
+\captionof{figure}{Weight size and latency per ECG for each model on four threads of an EPYC 9654 CPU and on an RTX PRO 6000 GPU, one ECG at a time and in full batches. Axes use a log scale.}
 \label{fig:latency}
-\end{figure*}
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{cost.png}
-\caption{Estimated compute cost in USD of processing one million ECGs one at a time on the CPU and the GPU.}
+\vspace{10pt}
+\includegraphics[width=0.5\textwidth]{cost.png}
+\captionof{figure}{Estimated compute cost in USD of processing one million ECGs one at a time on the CPU and the GPU.}
 \label{fig:cost}
-\end{figure}
-\begin{figure*}[t]
-\centering
+\end{center}
+}]
+
+\twocolumn[{%
+\begin{center}
 \includegraphics[width=0.8\textwidth]{tradeoffs.png}
-\caption{Validation trade-offs between SHD AUROC, calibration error, and worst-group AUROC on one side and throughput and compute cost on the other (batch 1, four CPU threads, Student seed 42). Outlined points lie on the Pareto frontier.}
+\captionof{figure}{Validation trade-offs between SHD AUROC, calibration error, and worst-group AUROC on one side and throughput and compute cost on the other (batch 1, four CPU threads, Student seed 42). Outlined points lie on the Pareto frontier.}
 \label{fig:tradeoffs}
-\end{figure*}
+\end{center}
+}]
 
 \section{Equations}
 \label{app:eq}
