@@ -236,6 +236,12 @@ python scripts/summarize_traces.py --traces runs/traces/*.json --output-dir runs
 Open a trace at https://ui.perfetto.dev. The traces behind Section 3 are in
 [`results/profiling/traces/`](results/profiling/traces). Each covers one forward pass on random ECGs.
 
+The timeline below is the Student's GPU trace at batch 1 in Perfetto. The top track is the CPU thread
+launching operators, and `stream 7` holds the GPU kernels, which run as short slivers with gaps between
+them.
+
+![Perfetto timeline of one Student forward pass on GPU at batch 1](results/profiling/student_gpu_batch1_perfetto.jpg)
+
 ### 6.6 Quickstart: Headline Result
 
 This reproduces the speedup in Section 4 with public files only. The last command takes about 2
